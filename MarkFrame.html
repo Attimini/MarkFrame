@@ -1,0 +1,2102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MarkFrame</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a78bfa'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='url(%23g)'/%3E%3Cpath d='M10 22L21 11M14.5 11H21v6.5' stroke='%230b0d12' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b0d12; --stage:#07080b; --panel:#12151c; --panel2:#181c25; --raise:#222836; --line:#232936; --line2:#2f3747;
+  --text:#e7eaf0; --muted:#8a93a6; --dim:#5d6578;
+  --acc:#7c6cff; --acc2:#22d3ee; --accSoft:rgba(124,108,255,.16);
+  --danger:#ff4d5e;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:12px/1.35 var(--font);display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit}
+input,select,textarea{font:inherit}
+.grow{flex:1}
+
+/* ── header ── */
+header{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px;letter-spacing:.2px;margin-right:6px}
+.brand svg{width:24px;height:24px}
+.brand b{background:linear-gradient(90deg,#b5a3ff,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tabs{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
+.tabs button{height:26px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;font-weight:600;display:flex;align-items:center;gap:6px}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{background:var(--raise);color:#fff}
+.vsep{width:1px;height:22px;background:var(--line2);margin:0 2px}
+.btn{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--raise)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.primary{background:linear-gradient(135deg,#7c6cff,#4f8cff);border-color:transparent;color:#fff}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.sm{height:24px;padding:0 8px;font-size:11.5px}
+.ib{width:28px;padding:0;justify-content:center}
+.ib.sm{width:24px;height:24px}
+.zoom{display:flex;align-items:center;gap:2px}
+.zoom span{min-width:46px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+body[data-mode=annotate] .only-c{display:none!important}
+body[data-mode=collage] .only-a{display:none!important}
+
+/* ── layout ── */
+main{flex:1;display:flex;min-height:0}
+#tools{width:50px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:3px}
+.tool{width:36px;height:36px;border-radius:9px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;position:relative}
+.tool:hover{background:var(--panel2);color:var(--text)}
+.tool.on{background:var(--accSoft);color:#fff;box-shadow:inset 0 0 0 1px rgba(124,108,255,.6)}
+.tool svg.i{width:19px;height:19px}
+.tool kbd{position:absolute;right:3px;bottom:1px;font:600 8px var(--font);color:var(--dim)}
+.tool.on kbd{color:#b5a3ff}
+.tsep{width:24px;height:1px;background:var(--line2);margin:4px 0}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--stage);background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:18px 18px}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+aside.side{width:268px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+aside.left{border-left:0;border-right:1px solid var(--line);width:256px}
+.scroll{overflow:auto;min-height:0}
+.scroll::-webkit-scrollbar,#layers::-webkit-scrollbar{width:8px}
+.scroll::-webkit-scrollbar-thumb,#layers::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+.sec{padding:10px 12px;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 8px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px;min-height:16px}
+.sec h3 .ctx{text-transform:none;letter-spacing:0;color:var(--text);font-weight:600;font-size:11.5px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{color:var(--dim);margin:6px 0 0;font-size:11px;line-height:1.45}
+.row{display:flex;align-items:center;gap:8px;min-height:26px;margin:3px 0}
+.row>label{width:76px;color:var(--muted);flex:none}
+input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:16px;margin:0}
+.num{width:50px;height:24px;background:var(--bg);border:1px solid var(--line2);color:var(--text);border-radius:6px;padding:0 5px;text-align:right;flex:none}
+.num:focus,.hex:focus,select:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+.num::-webkit-inner-spin-button{opacity:.4}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line2);border-radius:7px;padding:2px;flex:1;gap:1px}
+.seg button{flex:1;height:22px;border:0;border-radius:5px;background:transparent;color:var(--muted);cursor:pointer;font-weight:600;padding:0 3px;display:grid;place-items:center;min-width:0}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--raise);color:#fff}
+.seg button svg.i{width:15px;height:15px}
+select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);color:var(--text);border-radius:6px;padding:0 6px;min-width:0}
+.switch{width:34px;height:19px;border-radius:999px;border:0;background:var(--line2);position:relative;cursor:pointer;flex:none}
+.switch::after{content:'';position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#c9cfdb;transition:left .12s}
+.switch.on{background:var(--acc)}
+.switch.on::after{left:17px;background:#fff}
+.sw{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.sw i{aspect-ratio:1;border-radius:5px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);display:block}
+.sw:empty{display:none}
+.sw i:hover{transform:scale(1.12)}
+.sw i.on{outline:2px solid #fff;outline-offset:1.5px}
+.sw i.tp,.chip.tp{background:repeating-conic-gradient(#d6d9e0 0 25%,#fff 0 50%) 0 0/8px 8px!important}
+.sw.recent{margin-top:7px}
+.chip{width:30px;height:22px;border-radius:6px;border:1px solid var(--line2);background:var(--c);cursor:pointer;flex:none}
+.hexl{color:var(--dim);font-size:11px;font-family:Consolas,monospace}
+.row>label.cpick,.cpick{position:relative;width:30px;height:24px;border-radius:6px;overflow:hidden;border:1px solid var(--line2);cursor:pointer;flex:none;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.cpick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.cpick span{position:absolute;inset:5px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.hex{width:84px;height:24px;background:var(--bg);border:1px solid var(--line2);color:var(--text);border-radius:6px;padding:0 6px;font-family:Consolas,monospace;font-size:11.5px}
+.btns{display:flex;gap:3px;margin:3px 0}
+.btns .btn{flex:1;padding:0;justify-content:center;height:26px}
+.btns .btn.danger:hover{background:rgba(255,77,94,.18);color:#ff8d98;border-color:rgba(255,77,94,.4)}
+
+/* ── layers ── */
+#aright{width:272px}
+#props{flex:1 1 auto;min-height:140px}
+.lhead{padding:8px 12px 6px;border-bottom:0;border-top:1px solid var(--line);flex:none}
+.lhead h3{margin:0}
+#layers{flex:0 1 auto;max-height:40%;min-height:96px;overflow:auto;padding:0 6px 8px}
+.layer{display:flex;align-items:center;gap:7px;height:30px;padding:0 4px 0 7px;border-radius:7px;cursor:pointer;margin:1px 0}
+.layer:hover{background:var(--panel2)}
+.layer.sel{background:var(--accSoft);box-shadow:inset 0 0 0 1px rgba(124,108,255,.5)}
+.layer .ico{color:var(--muted);display:grid;place-items:center}
+.layer .ico svg.i{width:15px;height:15px}
+.layer .dot{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);flex:none;cursor:pointer}
+.layer .dot:hover{transform:scale(1.2)}
+.layer .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer .nm input{width:100%;height:22px;background:var(--bg);border:1px solid var(--acc);color:var(--text);border-radius:5px;padding:0 5px}
+.layer .mini{width:22px;height:22px;border:0;border-radius:5px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;opacity:0}
+.layer .mini svg.i{width:14px;height:14px}
+.layer:hover .mini,.layer .mini.act{opacity:1}
+.layer .mini:hover{background:var(--raise);color:#fff}
+.layer.hid .nm,.layer.hid .dot{opacity:.35}
+.layer.dropA{box-shadow:inset 0 2px 0 var(--acc)}
+.layer.dropB{box-shadow:inset 0 -2px 0 var(--acc)}
+.lempty{color:var(--dim);text-align:center;padding:22px 10px;line-height:1.6}
+
+/* ── stage overlays ── */
+#texted{position:absolute;display:none;background:transparent;border:0;outline:1px dashed var(--acc2);outline-offset:4px;resize:none;overflow:hidden;padding:0;margin:0;white-space:pre;caret-color:#fff;z-index:5;color:transparent!important}
+#texted::selection{background:rgba(124,108,255,.38);color:transparent}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(18,21,28,.82);border:1px solid var(--line);padding:5px 12px;border-radius:999px;color:var(--muted);pointer-events:none;backdrop-filter:blur(8px);white-space:nowrap;font-size:11.5px;max-width:calc(100% - 200px);overflow:hidden;text-overflow:ellipsis}
+#info{position:absolute;left:12px;bottom:12px;color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
+#empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.ecard{pointer-events:auto;text-align:center;padding:30px 38px;border:1.5px dashed var(--line2);border-radius:18px;background:rgba(18,21,28,.7);max-width:420px}
+.ecard h2{margin:12px 0 6px;font-size:17px}
+.ecard p{color:var(--muted);margin:0 0 16px;line-height:1.5}
+.ecard .big{width:54px;height:54px;margin:0 auto;border-radius:16px;display:grid;place-items:center;background:var(--accSoft);color:#b5a3ff}
+.ecard .big svg.i{width:28px;height:28px}
+.ecard .acts{display:flex;gap:8px;justify-content:center}
+#dropzone{position:absolute;inset:10px;border:2px dashed var(--acc);border-radius:16px;background:rgba(124,108,255,.08);display:none;place-items:center;font-size:15px;font-weight:600;color:#cfc6ff;pointer-events:none;z-index:8}
+#dropzone.on{display:grid}
+#celltools{position:absolute;display:none;gap:2px;padding:3px;background:rgba(12,14,19,.88);border:1px solid var(--line2);border-radius:9px;backdrop-filter:blur(8px);z-index:4}
+#celltools button{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:#d6dae3;display:grid;place-items:center;cursor:pointer}
+#celltools button:hover{background:var(--raise);color:#fff}
+#celltools button[data-act=swap]{cursor:grab}
+
+/* ── collage panels ── */
+.tpls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tpl{background:var(--bg);border:1px solid var(--line2);border-radius:7px;padding:5px;cursor:pointer;display:grid;place-items:center;aspect-ratio:1;min-width:0}
+.tpl:hover{border-color:#4a5468}
+.tpl.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.tpl canvas{max-width:100%;max-height:100%}
+.stepper{display:flex;align-items:center;gap:2px;text-transform:none;letter-spacing:0}
+.stepper b{min-width:22px;text-align:center;color:var(--text);font-size:12.5px}
+.tray{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.thumb{position:relative;aspect-ratio:1;border-radius:7px;overflow:hidden;background:var(--bg);cursor:grab;box-shadow:inset 0 0 0 1px var(--line2)}
+.thumb img{width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none;display:block}
+.thumb .x{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:5px;border:0;background:rgba(0,0,0,.65);color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
+.thumb .x svg.i{width:11px;height:11px}
+.thumb:hover .x{display:grid}
+.thumb .used{position:absolute;left:4px;bottom:4px;width:15px;height:15px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff}
+.thumb .used svg.i{width:10px;height:10px;stroke-width:3}
+.tadd{aspect-ratio:1;border-radius:7px;border:1.5px dashed var(--line2);background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.tadd:hover{border-color:var(--acc);color:#fff}
+.dims{display:flex;align-items:center;gap:6px;margin-top:6px}
+.dims .num{width:64px}
+.dims span{color:var(--dim)}
+
+/* ── modals, popover, toast ── */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:50;backdrop-filter:blur(2px)}
+.modal.open{display:grid}
+.dlg{width:400px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:16px 18px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.dlg h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+.dlg .row>label{width:86px}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.dlg .meta{color:var(--muted);font-variant-numeric:tabular-nums}
+.dlg input[type=text]{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);color:var(--text);border-radius:6px;padding:0 8px;min-width:0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:11.5px;max-height:60vh;overflow:auto}
+.keys kbd{font:600 11px var(--font);background:var(--bg);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap;justify-self:start}
+.keys span{color:var(--muted)}
+.keys h4{grid-column:1/-1;margin:8px 0 0;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.pop{position:fixed;z-index:60;background:var(--panel2);border:1px solid var(--line2);border-radius:11px;padding:10px;width:256px;box-shadow:0 14px 40px rgba(0,0,0,.5);display:none}
+.pop .lbl{color:var(--dim);font-size:10.5px;margin:8px 0 5px;text-transform:uppercase;letter-spacing:.06em}
+#toast{position:fixed;left:50%;top:58px;transform:translate(-50%,-8px);background:var(--raise);border:1px solid var(--line2);padding:8px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:80;font-weight:600}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.ghost{position:fixed;pointer-events:none;z-index:70;width:74px;height:74px;border-radius:9px;object-fit:cover;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 2px var(--acc);opacity:.92}
+</style>
+</head>
+<body data-mode="annotate">
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="8" fill="url(#lg)"/><path d="M10 22L21 11M14.5 11H21v6.5" stroke="#0b0d12" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Mark<b>Frame</b></span>
+  </div>
+  <nav class="tabs">
+    <button data-mode="annotate" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></svg>Annotate</button>
+    <button data-mode="collage"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="18" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Collage</button>
+  </nav>
+  <div class="vsep"></div>
+  <button class="btn only-a" id="bOpen" title="Open an image (Ctrl+O) — or drop / paste it"></button>
+  <button class="btn only-a" id="bNew" title="Blank canvas"></button>
+  <button class="btn only-c" id="bAddPh" title="Add photos (or drop them on the canvas)"></button>
+  <button class="btn only-c" id="bToAnn" title="Open the collage in Annotate to draw on it"></button>
+  <div class="grow"></div>
+  <button class="btn ib" id="bUndo" title="Undo (Ctrl+Z)"></button>
+  <button class="btn ib" id="bRedo" title="Redo (Ctrl+Y)"></button>
+  <div class="zoom only-a">
+    <button class="btn ib" id="bZoomOut" title="Zoom out (−)"></button>
+    <span id="zoomLbl" title="Click = 100%">100%</span>
+    <button class="btn ib" id="bZoomIn" title="Zoom in (+)"></button>
+    <button class="btn ib" id="bFit" title="Fit to screen (0)"></button>
+  </div>
+  <button class="btn ib" id="bHelp" title="Shortcuts"></button>
+  <button class="btn primary" id="bExport" title="Export (Ctrl+S)"></button>
+</header>
+
+<main>
+  <!-- annotate: tools -->
+  <nav id="tools" class="only-a"></nav>
+
+  <!-- collage: left panel -->
+  <aside id="cleft" class="side left scroll only-c">
+    <div class="sec">
+      <h3>Format</h3>
+      <select id="fmtSel"></select>
+      <div class="dims">
+        <input class="num" id="fmtW" type="number" min="64" max="12000" title="Width (px)"><span>×</span>
+        <input class="num" id="fmtH" type="number" min="64" max="12000" title="Height (px)"><span>px</span>
+        <div class="grow"></div>
+        <button class="btn ib sm" id="fmtRot" title="Swap orientation"></button>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Layout <span class="grow"></span>
+        <span class="stepper"><button class="btn ib sm" id="cntDec" title="Fewer cells">−</button><b id="cnt">4</b><button class="btn ib sm" id="cntInc" title="More cells">+</button></span>
+      </h3>
+      <div class="tpls" id="tpls"></div>
+      <p class="note">Drag the gaps between photos to make a cell bigger or smaller. Each split moves on its own.</p>
+    </div>
+    <div class="sec">
+      <h3>Spacing</h3>
+      <div class="row"><label>Gap</label><input type="range" id="cGap" min="0" max="80" step="1"><input class="num" id="cGapN" type="number" min="0" max="200"></div>
+      <div class="row"><label>Margin</label><input type="range" id="cMar" min="0" max="120" step="1"><input class="num" id="cMarN" type="number" min="0" max="300"></div>
+      <div class="row"><label>Corners</label><input type="range" id="cRad" min="0" max="120" step="1"><input class="num" id="cRadN" type="number" min="0" max="400"></div>
+    </div>
+    <div class="sec">
+      <h3>Background</h3>
+      <div class="sw" id="cBgSw"></div>
+      <div class="row" style="margin-top:8px"><label class="cpick" title="Custom colour"><input type="color" id="cBgPick"><span id="cBgPrev"></span></label><input class="hex" id="cBgHex" spellcheck="false"></div>
+    </div>
+  </aside>
+
+  <section id="stage">
+    <canvas id="view" tabindex="-1"></canvas>
+    <textarea id="texted" spellcheck="false" wrap="off"></textarea>
+    <div id="celltools"></div>
+    <div id="empty"></div>
+    <div id="dropzone">Drop to open</div>
+    <div id="info"></div>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <!-- annotate: properties + layers -->
+  <aside id="aright" class="side only-a">
+    <div id="props" class="scroll"></div>
+    <div class="sec lhead"><h3>Layers <span id="lcount" class="ctx" style="color:var(--dim)"></span><span class="grow"></span><button class="btn ib sm" id="bClear" title="Delete all annotations"></button></h3></div>
+    <div id="layers"></div>
+  </aside>
+
+  <!-- collage: photos + cell -->
+  <aside id="cright" class="side scroll only-c">
+    <div class="sec">
+      <h3>Photos <span class="ctx" id="phCount" style="color:var(--dim)"></span></h3>
+      <div class="tray" id="tray"></div>
+      <p class="note">Drag a photo onto a cell. Click a photo to drop it in the selected cell (or the first empty one).</p>
+    </div>
+    <div class="sec" id="cellSec"></div>
+  </aside>
+</main>
+
+<input type="file" id="fileIn" accept="image/*" hidden>
+
+<div class="modal" id="mExport"><div class="dlg">
+  <h2 id="exTitle">Export</h2>
+  <div class="row"><label>Format</label><div class="seg" id="exFmt"><button data-v="png">PNG</button><button data-v="jpeg">JPEG</button><button data-v="webp">WebP</button></div></div>
+  <div class="row" id="exQRow"><label>Quality</label><input type="range" id="exQ" min="0.6" max="1" step="0.01"><input class="num" id="exQN" type="number" min="60" max="100"></div>
+  <div class="row"><label>Size</label><div class="seg" id="exScale"></div></div>
+  <div class="row"><label></label><span class="meta" id="exDims"></span></div>
+  <div class="row"><label>File name</label><input type="text" id="exName" spellcheck="false"></div>
+  <p class="note" id="exNote"></p>
+  <div class="foot">
+    <button class="btn" data-close>Cancel</button>
+    <button class="btn" id="exCopy">Copy image</button>
+    <button class="btn primary" id="exGo">Download</button>
+  </div>
+</div></div>
+
+<div class="modal" id="mNew"><div class="dlg">
+  <h2>New blank canvas</h2>
+  <div class="row"><label>Preset</label><select id="nwPreset"></select></div>
+  <div class="row"><label>Size</label><input class="num" id="nwW" type="number" min="16" max="12000" style="width:72px"><span style="color:var(--dim)">×</span><input class="num" id="nwH" type="number" min="16" max="12000" style="width:72px"><span style="color:var(--dim)">px</span></div>
+  <div class="row"><label>Background</label><div class="sw" id="nwBg"></div></div>
+  <div class="foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="nwGo">Create</button></div>
+</div></div>
+
+<div class="modal" id="mHelp"><div class="dlg" style="width:460px">
+  <h2>Shortcuts</h2>
+  <div class="keys" id="keys"></div>
+  <div class="foot"><button class="btn primary" data-close>Got it</button></div>
+</div></div>
+
+<div class="pop" id="pop"></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+// ════════════════════════════════════════════════════════════════════
+//  MarkFrame — annotate images & build collages. Single file, offline.
+//  Annotations live in image pixels (export = native resolution, no resampling);
+//  sizes in the panel are "units" (px on a ~1400 px image) so the same numbers
+//  look the same on a screenshot and on a 6000 px photo.
+// ════════════════════════════════════════════════════════════════════
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const r1 = v => Math.round(v * 10) / 10;
+
+const ICONS = {
+  select: '<path d="M5 3.5l13 7.2-5.6 1.6L9.6 18z" fill="currentColor" stroke-width="1.2"/>',
+  hand: '<path d="M8 12.5V6a1.5 1.5 0 013 0v5M11 10.5V4.5a1.5 1.5 0 013 0v6M14 10.5V6a1.5 1.5 0 013 0v7.5a7 7 0 01-7 7h-.6a6 6 0 01-4.6-2.2L3.6 15a1.5 1.5 0 012.3-1.9L8 15"/>',
+  arrow: '<path d="M5 19L19 5M10 5h9v9"/>',
+  line: '<path d="M5 19L19 5"/>',
+  rect: '<rect x="3.5" y="6" width="17" height="12" rx="2"/>',
+  ellipse: '<ellipse cx="12" cy="12" rx="9" ry="6"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+  blur: '<path d="M12 3.5s6 6.3 6 10.5a6 6 0 01-12 0c0-4.2 6-10.5 6-10.5z"/><path d="M9.5 14.5a2.5 2.5 0 002.5 2.5" />',
+  magnet: '<path d="M6 4h4v7a2 2 0 004 0V4h4v7a6 6 0 01-12 0z"/><path d="M6 8h4M14 8h4"/>',
+  eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  eyeoff: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><path d="M4 4l16 16"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.6-1.8"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  dup: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V5a1 1 0 00-1-1H5a1 1 0 00-1 1v9.5a1 1 0 001 1h3.5"/>',
+  front: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+  back: '<path d="M12 8v12M7 15l5 5 5-5M5 4h14"/>',
+  aL: '<path d="M4 3v18"/><rect x="8" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="7" height="4" rx="1"/>',
+  aC: '<path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/>',
+  aR: '<path d="M20 3v18"/><rect x="4" y="6" width="12" height="4" rx="1"/><rect x="9" y="14" width="7" height="4" rx="1"/>',
+  aT: '<path d="M3 4h18"/><rect x="6" y="8" width="4" height="12" rx="1"/><rect x="14" y="8" width="4" height="7" rx="1"/>',
+  aM: '<path d="M3 12h18"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/>',
+  aB: '<path d="M3 20h18"/><rect x="6" y="4" width="4" height="12" rx="1"/><rect x="14" y="9" width="4" height="7" rx="1"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  swap: '<path d="M7 7h12l-3.5-3.5M17 17H5l3.5 3.5"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  drop: '<path d="M14.5 4.5l5 5-2.5 2.5-5-5z"/><path d="M12.5 6.5L4.5 14.5V19.5h5l8-8"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.7M12 17.3v.2"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  rotate: '<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>',
+  zoomin: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4M8.5 11h5M11 8.5v5"/>',
+  zoomout: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4M8.5 11h5"/>',
+  center: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  brush: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  copystyle: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M15 3l6 6"/>',
+  pastestyle: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
+};
+const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
+
+// ───────────────────────── settings (per browser) ─────────────────────────
+const KEY = 'markframe.v1';
+const loadStore = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+let stored = loadStore();
+let saveT = 0;
+function saveSettings() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ DEF, recent, snap: S.snap,
+        collage: { fmt: C.fmt, gap: C.gap, margin: C.margin, radius: C.radius, bg: C.bg } }));
+    } catch { /* storage blocked: settings just don't persist */ }
+  }, 300);
+}
+
+// ───────────────────────── constants ─────────────────────────
+const PALETTE = ['#ff1744', '#ff8c00', '#ffd12e', '#39ff14', '#00e5ff', '#2979ff', '#b388ff', '#ff2fd8', '#ffffff', '#9aa3b2', '#3a3f4b', '#000000'];
+const FONTS = [
+  ['Segoe UI', '"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif'],
+  ['System', 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'],
+  ['Arial', 'Arial,Helvetica,sans-serif'],
+  ['Bahnschrift', 'Bahnschrift,"DIN Alternate","Arial Narrow",sans-serif'],
+  ['Impact', 'Impact,Haettenschweiler,"Arial Black",sans-serif'],
+  ['Georgia', 'Georgia,"Times New Roman",serif'],
+  ['Consolas', 'Consolas,"SF Mono",Menlo,monospace'],
+  ['Segoe Print', '"Segoe Print","Comic Sans MS","Bradley Hand",cursive'],
+  ['Segoe Script', '"Segoe Script","Brush Script MT","Snell Roundhand",cursive'],
+];
+const fontStack = name => (FONTS.find(f => f[0] === name) || FONTS[0])[1];
+const FORMATS = [
+  ['Social', [
+    ['ig-sq', 'Instagram post · 1:1', 1080, 1080],
+    ['ig-pt', 'Instagram portrait · 4:5', 1080, 1350],
+    ['story', 'Story / Reel / TikTok · 9:16', 1080, 1920],
+    ['ig-ls', 'Instagram landscape · 1.91:1', 1080, 566],
+    ['fb-post', 'Facebook post · 1.91:1', 1200, 630],
+    ['fb-cover', 'Facebook cover', 1640, 624],
+    ['x-post', 'X post · 16:9', 1600, 900],
+    ['x-head', 'X header · 3:1', 1500, 500],
+    ['li-post', 'LinkedIn post', 1200, 627],
+    ['yt-thumb', 'YouTube thumbnail · 16:9', 1280, 720],
+    ['pin', 'Pinterest pin · 2:3', 1000, 1500],
+  ]],
+  ['Photo', [
+    ['p-11', 'Square · 1:1', 3000, 3000],
+    ['p-43', 'Landscape · 4:3', 4000, 3000],
+    ['p-34', 'Portrait · 3:4', 3000, 4000],
+    ['p-32', 'Landscape · 3:2', 4500, 3000],
+    ['p-23', 'Portrait · 2:3', 3000, 4500],
+    ['p-169', 'Wide · 16:9', 3840, 2160],
+    ['p-916', 'Tall · 9:16', 2160, 3840],
+  ]],
+  ['Print · 300 dpi', [
+    ['a4p', 'A4 portrait', 2480, 3508],
+    ['a4l', 'A4 landscape', 3508, 2480],
+    ['a3p', 'A3 portrait', 3508, 4961],
+    ['10x15', '10 × 15 cm', 1181, 1772],
+    ['15x10', '15 × 10 cm', 1772, 1181],
+    ['13x18', '13 × 18 cm', 1535, 2126],
+  ]],
+  ['Screen', [
+    ['fhd', 'Full HD · 1920 × 1080', 1920, 1080],
+    ['4k', '4K · 3840 × 2160', 3840, 2160],
+  ]],
+];
+const ALL_FMT = FORMATS.flatMap(g => g[1]);
+const fmtOptions = sel => FORMATS.map(([g, list]) => `<optgroup label="${g}">${list.map(f => `<option value="${f[0]}"${f[0] === sel ? ' selected' : ''}>${f[1]}</option>`).join('')}</optgroup>`).join('') + `<option value="custom"${sel === 'custom' ? ' selected' : ''}>Custom size</option>`;
+
+const NAMES = { arrow: 'Arrow', line: 'Line', rect: 'Rectangle', blur: 'Blur box', ellipse: 'Ellipse', circle: 'Circle', text: 'Text' };
+const KIND_TYPE = { arrow: 'arrow', line: 'arrow', rect: 'rect', blur: 'rect', ellipse: 'ellipse', circle: 'ellipse', text: 'text' };
+const UNIT_KEYS = ['width', 'radius', 'blur', 'size', 'strokeW', 'pad'];
+const BASE_DEF = {
+  color: '#ff1744',
+  arrow: { width: 5, dash: 'solid', head: 'tri', tail: 'none', headSize: 1, halo: true, opacity: 1 },
+  line: { width: 5, dash: 'solid', head: 'none', tail: 'none', headSize: 1, halo: true, opacity: 1 },
+  rect: { width: 4, dash: 'solid', radius: 6, fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1 },
+  blur: { width: 0, dash: 'solid', radius: 10, fill: '#ffffff', fillOpacity: 0, blur: 16, halo: false, opacity: 1 },
+  ellipse: { width: 4, dash: 'solid', fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1 },
+  circle: { width: 4, dash: 'solid', fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1 },
+  text: { font: 'Segoe UI', size: 36, weight: 800, italic: false, align: 'left', lineH: 1.2, strokeW: 6, stroke: '#0b0d12',
+    bg: '#0b0d12', bgOpacity: 0, pad: 10, radius: 8, blur: 0, halo: false, opacity: 1 },
+};
+const DEF = clone(BASE_DEF);
+if (stored.DEF) for (const k in DEF) {
+  if (k === 'color') { if (typeof stored.DEF.color === 'string') DEF.color = stored.DEF.color; }
+  else if (stored.DEF[k]) Object.assign(DEF[k], stored.DEF[k]);
+}
+let recent = Array.isArray(stored.recent) ? stored.recent.slice(0, 10) : [];
+
+// ───────────────────────── state ─────────────────────────
+const S = { mode: 'annotate', tool: 'select', doc: null, items: [], sel: [], snap: stored.snap !== false, guides: [] };
+const C = { fmt: { key: 'ig-pt', w: 1080, h: 1350 }, layout: null, tplKey: '', cells: [], photos: [],
+  gap: 10, margin: 10, radius: 0, bg: '#ffffff', sel: -1, hover: -1, hoverDiv: null, dropTarget: -1, guide: null };
+if (stored.collage) {
+  const sc = stored.collage;
+  if (sc.fmt && sc.fmt.w > 0 && sc.fmt.h > 0) C.fmt = sc.fmt;
+  for (const k of ['gap', 'margin', 'radius']) if (typeof sc[k] === 'number') C[k] = sc[k];
+  if (typeof sc.bg === 'string') C.bg = sc.bg;
+}
+const U = () => (S.doc ? S.doc.U : 1);
+
+// ───────────────────────── history (per mode) ─────────────────────────
+const H = { annotate: { u: [], r: [] }, collage: { u: [], r: [] } };
+const getSnap = (m = S.mode) => m === 'annotate' ? JSON.stringify(S.items)
+  : JSON.stringify({ layout: C.layout, cells: C.cells, tplKey: C.tplKey, gap: C.gap, margin: C.margin, radius: C.radius, bg: C.bg, fmt: C.fmt });
+function setSnap(str) {
+  if (S.mode === 'annotate') { S.items = JSON.parse(str); S.sel = S.sel.filter(id => byId(id)); }
+  else {
+    const fmtBefore = JSON.stringify(C.fmt);
+    Object.assign(C, JSON.parse(str));
+    if (C.sel >= C.cells.length) C.sel = -1;
+    if (JSON.stringify(C.fmt) !== fmtBefore) fit('collage');
+  }
+}
+function pushHist(snap = getSnap()) { const h = H[S.mode]; h.u.push(snap); if (h.u.length > 200) h.u.shift(); h.r.length = 0; updUndo(); }
+let lastEdit = 0;
+function beginEdit() { if (Date.now() - lastEdit > 700) pushHist(); lastEdit = Date.now(); }
+function undo() { commitEdit(); const h = H[S.mode]; if (!h.u.length) return; h.r.push(getSnap()); setSnap(h.u.pop()); lastEdit = 0; refreshMode(); }
+function redo() { commitEdit(); const h = H[S.mode]; if (!h.r.length) return; h.u.push(getSnap()); setSnap(h.r.pop()); lastEdit = 0; refreshMode(); }
+function updUndo() { $('#bUndo').disabled = !H[S.mode].u.length; $('#bRedo').disabled = !H[S.mode].r.length; }
+function refreshMode() { if (S.mode === 'annotate') refreshAll(); else cRefresh(true); updUndo(); }
+
+// ───────────────────────── canvas & view ─────────────────────────
+const stage = $('#stage'), cv = $('#view'), g = cv.getContext('2d');
+const HAS_FILTER = typeof g.filter === 'string';
+const M = document.createElement('canvas').getContext('2d');
+let dpr = 1, SW = 1, SH = 1;
+const V = { annotate: { s: 1, ox: 0, oy: 0, fitted: true }, collage: { s: 1, ox: 0, oy: 0, fitted: true } };
+const vw = () => V[S.mode];
+const docSize = (m = S.mode) => m === 'annotate' ? (S.doc ? [S.doc.w, S.doc.h] : [0, 0]) : [C.fmt.w, C.fmt.h];
+function resize() {
+  const r = stage.getBoundingClientRect();
+  dpr = window.devicePixelRatio || 1; SW = Math.max(1, r.width); SH = Math.max(1, r.height);
+  cv.width = Math.round(SW * dpr); cv.height = Math.round(SH * dpr);
+  for (const m of ['annotate', 'collage']) if (V[m].fitted) fit(m);
+  render();
+}
+function fit(m = S.mode) {
+  const [w, h] = docSize(m); const v = V[m];
+  if (!w) return;
+  const pad = m === 'collage' ? 40 : 30;
+  const s = Math.min((SW - pad * 2) / w, (SH - pad * 2) / h);
+  v.s = Math.max(0.01, m === 'annotate' ? Math.min(s, 2) : s);
+  v.ox = (SW - w * v.s) / 2; v.oy = (SH - h * v.s) / 2; v.fitted = true;
+  if (m === S.mode) { updZoom(); requestRender(); syncEditor(); }
+}
+function zoomAt(sx, sy, f) {
+  const v = vw(); const ns = clamp(v.s * f, 0.02, 40); const k = ns / v.s;
+  v.ox = sx - (sx - v.ox) * k; v.oy = sy - (sy - v.oy) * k; v.s = ns; v.fitted = false;
+  updZoom(); requestRender(); syncEditor();
+}
+function setZoom(s) { zoomAt(SW / 2, SH / 2, s / vw().s); }
+const updZoom = () => { $('#zoomLbl').textContent = Math.round(V.annotate.s * 100) + '%'; updInfo(); };
+const toDoc = e => { const r = cv.getBoundingClientRect(), v = vw(); return [(e.clientX - r.left - v.ox) / v.s, (e.clientY - r.top - v.oy) / v.s]; };
+const toScr = (x, y) => { const v = vw(); return [v.ox + x * v.s, v.oy + y * v.s]; };
+let rq = 0;
+function requestRender() { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render(); }); }
+let checker = null;
+function checkerPattern(c) {
+  if (!checker) {
+    const t = document.createElement('canvas'); t.width = t.height = 16; const x = t.getContext('2d');
+    x.fillStyle = '#d9dce3'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 8, 8); x.fillRect(8, 8, 8, 8);
+    checker = t;
+  }
+  return c.createPattern(checker, 'repeat');
+}
+function render() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  if (S.mode === 'annotate') renderAnnotate(); else renderCollage();
+}
+function paintBackdrop(w, h, bg) {
+  const v = vw();
+  g.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.ox, dpr * v.oy);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30 * dpr; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.restore();
+  if (bg === 'transparent') {
+    g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = checkerPattern(g);
+    const [x0, y0] = toScr(0, 0); g.fillRect(x0, y0, w * v.s, h * v.s); g.restore();
+  } else { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+}
+
+// ───────────────────────── shared drawing helpers ─────────────────────────
+function rrect(c, x, y, w, h, r) {
+  if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+  r = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+const HALO = 'rgba(0,0,0,0.55)';
+const haloExtra = w => Math.max(2.6 * U(), w * 0.5);
+// round caps eat w/2 at each end of a dash, so the gaps are sized generously
+function setDash(c, dash, w) { c.setLineDash(dash === 'dash' ? [w * 2.4, w * 2.8] : dash === 'dot' ? [0.01, w * 2.3] : []); }
+let _t1 = null, _t2 = null;
+// blur what is already painted under the current path (frosted glass). b = bbox in the current (doc) space
+function blurUnder(c, b, r, alpha) {
+  const m = c.getTransform(), sc = Math.hypot(m.a, m.b), rr = r * sc;
+  if (rr < 0.3) return;
+  const pad = Math.ceil(rr * 2.5) + 2, cw = c.canvas.width, ch = c.canvas.height;
+  const x0 = clamp(Math.floor(m.a * b.x + m.e - pad), 0, cw), y0 = clamp(Math.floor(m.d * b.y + m.f - pad), 0, ch);
+  const x1 = clamp(Math.ceil(m.a * (b.x + b.w) + m.e + pad), 0, cw), y1 = clamp(Math.ceil(m.d * (b.y + b.h) + m.f + pad), 0, ch);
+  const w = x1 - x0, h = y1 - y0;
+  if (w < 1 || h < 1) return;
+  _t1 = _t1 || document.createElement('canvas'); _t1.width = w; _t1.height = h;
+  _t1.getContext('2d').drawImage(c.canvas, x0, y0, w, h, 0, 0, w, h);
+  c.save(); c.clip(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alpha;
+  c.drawImage(_t1, x0, y0);
+  if (HAS_FILTER) { c.filter = `blur(${rr}px)`; c.drawImage(_t1, x0, y0); c.filter = 'none'; }
+  else {
+    const f = Math.max(1, rr / 2.5), sw = Math.max(1, Math.round(w / f)), sh = Math.max(1, Math.round(h / f));
+    _t2 = _t2 || document.createElement('canvas'); _t2.width = sw; _t2.height = sh;
+    const x = _t2.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(_t1, 0, 0, sw, sh);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(_t2, 0, 0, sw, sh, x0, y0, w, h);
+  }
+  c.restore();
+}
+
+// ───────────────────────── annotations: geometry ─────────────────────────
+const fontStr = t => `${t.italic ? 'italic ' : ''}${t.weight} ${t.size}px ${fontStack(t.font)}`;
+function textLayout(t) {
+  M.font = fontStr(t);
+  const lines = (t.text || '').split('\n'), widths = lines.map(l => M.measureText(l).width);
+  const lh = t.size * t.lineH, cw = Math.max(t.size * 0.35, ...widths), ch = lines.length * lh;
+  return { lines, widths, lh, cw, ch, w: cw + 2 * t.pad, h: ch + 2 * t.pad };
+}
+function bbox(it) {
+  if (it.type === 'arrow') return { x: Math.min(it.x1, it.x2), y: Math.min(it.y1, it.y2), w: Math.abs(it.x2 - it.x1), h: Math.abs(it.y2 - it.y1) };
+  if (it.type === 'text') { const L = textLayout(it); return { x: it.x, y: it.y, w: L.w, h: L.h }; }
+  return { x: it.x, y: it.y, w: it.w, h: it.h };
+}
+function unionBox(list) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const it of list) { const b = bbox(it); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function translate(it, o, dx, dy) {
+  if (it.type === 'arrow') { it.x1 = o.x1 + dx; it.y1 = o.y1 + dy; it.x2 = o.x2 + dx; it.y2 = o.y2 + dy; }
+  else { it.x = o.x + dx; it.y = o.y + dy; }
+}
+function scaleItem(it, sx, sy, su) {
+  if (it.type === 'arrow') { it.x1 *= sx; it.x2 *= sx; it.y1 *= sy; it.y2 *= sy; }
+  else { it.x *= sx; it.y *= sy; if (it.type !== 'text') { it.w *= sx; it.h *= sy; } }
+  for (const k of UNIT_KEYS) if (k in it) it[k] *= su;
+  return it;
+}
+const byId = id => S.items.find(i => i.id === id);
+const selItems = () => S.items.filter(i => S.sel.includes(i.id));
+const singleSel = () => (S.sel.length === 1 ? byId(S.sel[0]) || null : null);
+const nextN = kind => 1 + S.items.reduce((m, i) => (i.kind === kind ? Math.max(m, i.n || 0) : m), 0);
+function newItem(kind, geom) {
+  const it = { id: uid(), kind, type: KIND_TYPE[kind], n: nextN(kind), color: DEF.color };
+  for (const [k, v] of Object.entries(DEF[kind])) it[k] = UNIT_KEYS.includes(k) ? v * U() : v;
+  return Object.assign(it, geom);
+}
+function labelOf(it) {
+  if (it.name) return it.name;
+  if (it.kind === 'text') return (it.text || '').split('\n')[0].slice(0, 48) || 'Text';
+  return `${NAMES[it.kind]} ${it.n || ''}`.trim();
+}
+
+// ───────────────────────── annotations: drawing ─────────────────────────
+function drawItem(c, it, editingThis) {
+  c.save(); c.globalAlpha = it.opacity ?? 1; c.lineCap = 'round'; c.lineJoin = 'round';
+  if (it.type === 'arrow') drawArrow(c, it);
+  else if (it.type === 'text') drawText(c, it, editingThis);
+  else drawShape(c, it);
+  c.restore();
+}
+function drawArrow(c, a) {
+  const { x1, y1, x2, y2 } = a, w = a.width, len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 0.5 || w <= 0) return;
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len, hs = a.headSize ?? 1;
+  const both = a.head !== 'none' && a.tail !== 'none';
+  const hl = Math.min(len * (both ? 0.4 : 0.6), Math.max(12 * U(), w * 4) * hs), hw = Math.max(7 * U(), w * 2.3) * hs;
+  const trim = k => (k === 'tri' ? hl * 0.7 : 0);
+  const sx = x1 + ux * trim(a.tail), sy = y1 + uy * trim(a.tail), ex = x2 - ux * trim(a.head), ey = y2 - uy * trim(a.head);
+  const heads = [];
+  if (a.head !== 'none') heads.push([x2, y2, ux, uy, a.head]);
+  if (a.tail !== 'none') heads.push([x1, y1, -ux, -uy, a.tail]);
+  const headPath = (tx, ty, dx, dy, kind) => {
+    const nx = -dy, ny = dx, bx = tx - dx * hl, by = ty - dy * hl;
+    c.beginPath();
+    if (kind === 'tri') { c.moveTo(tx, ty); c.lineTo(bx + nx * hw, by + ny * hw); c.lineTo(bx - nx * hw, by - ny * hw); c.closePath(); return 'fill'; }
+    if (kind === 'open') { c.moveTo(bx + nx * hw, by + ny * hw); c.lineTo(tx, ty); c.lineTo(bx - nx * hw, by - ny * hw); return 'stroke'; }
+    if (kind === 'dot') { c.arc(tx, ty, Math.max(w * 1.3, hw * 0.62), 0, Math.PI * 2); return 'fill'; }
+    c.moveTo(tx + nx * hw, ty + ny * hw); c.lineTo(tx - nx * hw, ty - ny * hw); return 'stroke'; // bar
+  };
+  const pass = (color, extra) => {
+    c.strokeStyle = color; c.fillStyle = color;
+    c.lineWidth = w + extra; setDash(c, a.dash, w); c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
+    for (const h of heads) {
+      if (headPath(...h) === 'fill') { c.fill(); if (extra) { c.lineWidth = extra; c.stroke(); } }
+      else { c.lineWidth = w + extra; c.stroke(); }
+    }
+  };
+  if (a.halo) pass(HALO, haloExtra(w));
+  pass(a.color, 0);
+}
+function shapePath(c, s) {
+  c.beginPath();
+  if (s.type === 'rect') rrect(c, s.x, s.y, s.w, s.h, s.radius);
+  else c.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.max(0.01, s.w / 2), Math.max(0.01, s.h / 2), 0, 0, Math.PI * 2);
+}
+function drawShape(c, s) {
+  const op = s.opacity ?? 1;
+  if (s.blur > 0 && s.w > 1 && s.h > 1) { shapePath(c, s); blurUnder(c, s, s.blur, op); }
+  if (s.fillOpacity > 0) { shapePath(c, s); c.globalAlpha = op * s.fillOpacity; c.fillStyle = s.fill; c.fill(); c.globalAlpha = op; }
+  if (s.width > 0) {
+    if (s.halo) { shapePath(c, s); c.strokeStyle = HALO; c.lineWidth = s.width + haloExtra(s.width); setDash(c, s.dash, s.width); c.stroke(); }
+    shapePath(c, s); c.strokeStyle = s.color; c.lineWidth = s.width; setDash(c, s.dash, s.width); c.stroke();
+    c.setLineDash([]);
+  }
+}
+function drawText(c, t, editingThis) {
+  const L = textLayout(t), b = { x: t.x, y: t.y, w: L.w, h: L.h }, op = t.opacity ?? 1;
+  if (t.blur > 0) { c.beginPath(); rrect(c, b.x, b.y, b.w, b.h, t.radius); blurUnder(c, b, t.blur, op); }
+  if (t.bgOpacity > 0) { c.beginPath(); rrect(c, b.x, b.y, b.w, b.h, t.radius); c.globalAlpha = op * t.bgOpacity; c.fillStyle = t.bg; c.fill(); c.globalAlpha = op; }
+  c.font = fontStr(t); c.textBaseline = 'middle'; c.textAlign = 'left';
+  const ys = L.lines.map((_, i) => b.y + t.pad + (i + 0.5) * L.lh + t.size * 0.04);
+  // split every line into runs of the same colour (t.cc = optional per-character colours)
+  const runs = []; let off = 0;
+  L.lines.forEach((ln, i) => {
+    let x = t.align === 'left' ? b.x + t.pad : t.align === 'center' ? b.x + b.w / 2 - L.widths[i] / 2 : b.x + b.w - t.pad - L.widths[i];
+    for (let j = 0; j < ln.length;) {
+      const col = charColor(t, off + j); let k = j + 1;
+      while (k < ln.length && charColor(t, off + k) === col) k++;
+      const s = ln.slice(j, k); runs.push([s, x, ys[i], col]); x += c.measureText(s).width; j = k;
+    }
+    off += ln.length + 1;
+  });
+  const m = c.getTransform(), sc = Math.hypot(m.a, m.b);
+  const shadow = on => { if (on && t.halo) { c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = t.size * 0.28 * sc; c.shadowOffsetY = t.size * 0.06 * sc; } else { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; } };
+  if (t.strokeW > 0) {
+    shadow(true); c.lineWidth = t.strokeW; c.strokeStyle = t.stroke; c.lineJoin = 'round';
+    for (const [s, x, y] of runs) c.strokeText(s, x, y);
+    shadow(false);
+  } else shadow(true);
+  for (const [s, x, y, col] of runs) { c.fillStyle = col; c.fillText(s, x, y); }
+}
+const charColor = (t, i) => (t.cc && t.cc[i]) || t.color;
+// keep per-character colours aligned when the text is edited; typed chars take the colour before them
+function remapColors(it, oldT, newT) {
+  if (!it.cc) return;
+  let p = 0; while (p < oldT.length && p < newT.length && oldT[p] === newT[p]) p++;
+  let s = 0; while (s < oldT.length - p && s < newT.length - p && oldT[oldT.length - 1 - s] === newT[newT.length - 1 - s]) s++;
+  const ins = newT.length - p - s, fill = p > 0 ? it.cc[p - 1] || null : null;
+  it.cc = [...it.cc.slice(0, p), ...Array(ins).fill(fill), ...it.cc.slice(oldT.length - s, oldT.length)];
+}
+let textSel = null;   // last text range selected in the editor: { id, s, e }
+document.addEventListener('selectionchange', () => { if (editing && document.activeElement === ed) textSel = { id: editing.id, s: ed.selectionStart, e: ed.selectionEnd }; });
+
+// ───────────────────────── annotations: hit testing & snapping ─────────────────────────
+function distSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+  const t = L ? clamp(((px - x1) * dx + (py - y1) * dy) / L, 0, 1) : 0;
+  return Math.hypot(x1 + t * dx - px, y1 + t * dy - py);
+}
+function hitItem(it, x, y, tol) {
+  if (it.type === 'arrow') return distSeg(x, y, it.x1, it.y1, it.x2, it.y2) < Math.max(tol, it.width / 2 + tol * 0.6);
+  const b = bbox(it);
+  if (it.type === 'text') return x >= b.x - tol && x <= b.x + b.w + tol && y >= b.y - tol && y <= b.y + b.h + tol;
+  const solid = it.fillOpacity > 0.02 || it.blur > 0 || it.width <= 0 || S.sel.includes(it.id);
+  const e = tol + it.width / 2;
+  if (it.type === 'rect') {
+    const inO = x >= b.x - e && x <= b.x + b.w + e && y >= b.y - e && y <= b.y + b.h + e;
+    if (!inO) return false;
+    if (solid) return true;
+    return !(x > b.x + e && x < b.x + b.w - e && y > b.y + e && y < b.y + b.h - e);
+  }
+  const rx = b.w / 2, ry = b.h / 2, cx = b.x + rx, cy = b.y + ry;
+  if (rx < 1 || ry < 1) return Math.hypot(x - cx, y - cy) < e + Math.max(rx, ry);
+  const d = Math.hypot((x - cx) / rx, (y - cy) / ry);
+  if (solid && d <= 1) return true;
+  return Math.abs(d - 1) * Math.min(rx, ry) < e;
+}
+function hitTest(x, y, tol) {
+  for (let i = S.items.length - 1; i >= 0; i--) { const it = S.items[i]; if (!it.hidden && !it.locked && hitItem(it, x, y, tol)) return it; }
+  return null;
+}
+function handlesOf(it) {
+  if (it.type === 'arrow') return [['p1', it.x1, it.y1], ['p2', it.x2, it.y2]];
+  const b = bbox(it);
+  if (it.type === 'text') return [['se', b.x + b.w, b.y + b.h]];
+  const x0 = b.x, x1 = b.x + b.w / 2, x2 = b.x + b.w, y0 = b.y, y1 = b.y + b.h / 2, y2 = b.y + b.h;
+  return [['nw', x0, y0], ['n', x1, y0], ['ne', x2, y0], ['e', x2, y1], ['se', x2, y2], ['s', x1, y2], ['sw', x0, y2], ['w', x0, y1]];
+}
+function hitHandle(it, x, y) {
+  const t = 7 / vw().s;
+  for (const [n, hx, hy] of handlesOf(it)) if (Math.abs(x - hx) <= t && Math.abs(y - hy) <= t) return n;
+  return null;
+}
+const HCURSOR = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', p1: 'crosshair', p2: 'crosshair' };
+function snapTargets(excl) {
+  const d = S.doc;
+  const xs = [{ v: 0, k: 'c' }, { v: d.w / 2, k: 'c' }, { v: d.w, k: 'c' }], ys = [{ v: 0, k: 'c' }, { v: d.h / 2, k: 'c' }, { v: d.h, k: 'c' }];
+  for (const it of S.items) {
+    if (it.hidden || excl.includes(it.id)) continue;
+    const b = bbox(it);
+    xs.push({ v: b.x, k: 'o' }, { v: b.x + b.w / 2, k: 'o' }, { v: b.x + b.w, k: 'o' });
+    ys.push({ v: b.y, k: 'o' }, { v: b.y + b.h / 2, k: 'o' }, { v: b.y + b.h, k: 'o' });
+  }
+  return { xs, ys };
+}
+function snap1(vals, list, thr) {
+  let best = null;
+  for (const c of vals) for (const t of list) {
+    const d = t.v - c, a = Math.abs(d) - (t.k === 'c' ? 0.01 : 0);  // canvas guides win ties
+    if (Math.abs(d) < thr && (!best || a < best.a)) best = { d, a, t };
+  }
+  return best;
+}
+function snapBox(b, T, thr) {
+  const sx = snap1([b.x, b.x + b.w / 2, b.x + b.w], T.xs, thr), sy = snap1([b.y, b.y + b.h / 2, b.y + b.h], T.ys, thr);
+  const lines = [];
+  if (sx) lines.push({ x: sx.t.v, k: sx.t.k }); if (sy) lines.push({ y: sy.t.v, k: sy.t.k });
+  return { ax: sx ? sx.d : 0, ay: sy ? sy.d : 0, lines };
+}
+function snapPt(x, y, T, thr) {
+  const sx = snap1([x], T.xs, thr), sy = snap1([y], T.ys, thr), lines = [];
+  if (sx) lines.push({ x: sx.t.v, k: sx.t.k }); if (sy) lines.push({ y: sy.t.v, k: sy.t.k });
+  return { x: x + (sx ? sx.d : 0), y: y + (sy ? sy.d : 0), lines };
+}
+
+// ───────────────────────── annotate: render ─────────────────────────
+let hoverId = null, marquee = null, editing = null;
+function renderAnnotate() {
+  const d = S.doc; if (!d) return;
+  paintBackdrop(d.w, d.h, d.bg);
+  g.save(); g.beginPath(); g.rect(0, 0, d.w, d.h); g.clip();
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (d.img) g.drawImage(d.img, 0, 0, d.w, d.h);
+  for (const it of S.items) if (!it.hidden) drawItem(g, it, editing && editing.id === it.id);
+  g.restore();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawOverlay();
+}
+function drawOverlay() {
+  const v = vw(), sel = selItems(), ACC = '#8b7dff';
+  const outline = (it, dashed, color = ACC) => {
+    g.save(); g.strokeStyle = color; g.lineWidth = 1.25; g.setLineDash(dashed ? [5, 4] : []);
+    if (it.type === 'arrow') { const [a, b] = toScr(it.x1, it.y1), [c2, d2] = toScr(it.x2, it.y2); g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d2); g.stroke(); }
+    else { const bb = bbox(it), [x, y] = toScr(bb.x, bb.y); g.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(bb.w * v.s), Math.round(bb.h * v.s)); }
+    g.restore();
+  };
+  if (hoverId && !S.sel.includes(hoverId) && !drag) { const h = byId(hoverId); if (h) outline(h, false, 'rgba(139,125,255,.55)'); }
+  for (const it of sel) if (!(editing && editing.id === it.id)) outline(it, sel.length > 1 || it.locked);
+  if (sel.length > 1) {
+    const b = unionBox(sel), [x, y] = toScr(b.x, b.y);
+    g.save(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.setLineDash([3, 3]); g.strokeRect(x - 4.5, y - 4.5, b.w * v.s + 9, b.h * v.s + 9); g.restore();
+  }
+  const one = singleSel();
+  if (one && !one.locked && !(editing && editing.id === one.id)) {
+    for (const [n, hx, hy] of handlesOf(one)) {
+      const [x, y] = toScr(hx, hy);
+      g.beginPath();
+      if (n === 'p1' || n === 'p2') g.arc(x, y, 5, 0, Math.PI * 2); else g.rect(Math.round(x) - 4.5, Math.round(y) - 4.5, 9, 9);
+      g.fillStyle = '#fff'; g.fill(); g.strokeStyle = ACC; g.lineWidth = 1.5; g.stroke();
+    }
+  }
+  if (S.guides.length && S.doc) {
+    g.save(); g.lineWidth = 1; g.setLineDash([4, 3]);
+    for (const l of S.guides) {
+      g.strokeStyle = l.k === 'c' ? '#ff2fd8' : '#22d3ee'; g.beginPath();
+      if (l.x != null) { const [x] = toScr(l.x, 0); const [, y0] = toScr(0, 0), [, y1] = toScr(0, S.doc.h); g.moveTo(Math.round(x) + 0.5, y0); g.lineTo(Math.round(x) + 0.5, y1); }
+      else { const [, y] = toScr(0, l.y); const [x0] = toScr(0, 0), [x1] = toScr(S.doc.w, 0); g.moveTo(x0, Math.round(y) + 0.5); g.lineTo(x1, Math.round(y) + 0.5); }
+      g.stroke();
+    }
+    g.restore();
+  }
+  if (marquee) {
+    const [x0, y0] = toScr(marquee.x0, marquee.y0), [x1, y1] = toScr(marquee.x1, marquee.y1);
+    g.fillStyle = 'rgba(124,108,255,.12)'; g.strokeStyle = 'rgba(139,125,255,.9)'; g.lineWidth = 1;
+    g.fillRect(x0, y0, x1 - x0, y1 - y0); g.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0, y1 - y0);
+  }
+}
+
+// ───────────────────────── annotate: pointer ─────────────────────────
+let drag = null, spaceDown = false;
+cv.addEventListener('pointerdown', e => {
+  if (editing) commitEdit();
+  textSel = null;
+  closePop();
+  if (S.mode === 'annotate' && (e.button === 1 || (e.button === 0 && (spaceDown || S.tool === 'hand')))) {
+    e.preventDefault(); const v = vw();
+    drag = { kind: 'view', sx: e.clientX, sy: e.clientY, ox: v.ox, oy: v.oy };
+    cv.setPointerCapture(e.pointerId); updCursor(); return;
+  }
+  if (e.button !== 0) return;
+  cv.setPointerCapture(e.pointerId);
+  if (S.mode === 'annotate') aDown(e); else cDown(e);
+});
+cv.addEventListener('pointermove', e => {
+  if (drag && drag.kind === 'view') {
+    const v = vw(); v.ox = drag.ox + e.clientX - drag.sx; v.oy = drag.oy + e.clientY - drag.sy; v.fitted = false;
+    requestRender(); syncEditor(); return;
+  }
+  if (S.mode === 'annotate') aMove(e); else cMove(e);
+});
+const endPointer = e => {
+  if (drag && drag.kind === 'view') { drag = null; updCursor(); return; }
+  if (S.mode === 'annotate') aUp(e); else cUp(e);
+};
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('pointerleave', () => { if (!drag && (hoverId || C.hover >= 0 || C.hoverDiv)) { hoverId = null; C.hover = -1; C.hoverDiv = null; requestRender(); } });
+
+function aDown(e) {
+  if (!S.doc) { openPicker('annotate'); return; }
+  const [x, y] = toDoc(e), tol = 7 / vw().s, t = S.tool;
+  if (t === 'select') {
+    const one = singleSel();
+    if (one && !one.locked) {
+      const h = hitHandle(one, x, y);
+      if (h) { drag = { kind: 'handle', id: one.id, h, sx: x, sy: y, orig: clone(one), before: getSnap(), moved: false }; return; }
+    }
+    const it = hitTest(x, y, tol);
+    if (it) {
+      if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        S.sel = S.sel.includes(it.id) ? S.sel.filter(i => i !== it.id) : [...S.sel, it.id];
+        refreshSel(); if (!S.sel.includes(it.id)) return;
+      } else if (!S.sel.includes(it.id)) { S.sel = [it.id]; refreshSel(); }
+      drag = { kind: 'move', sx: x, sy: y, orig: selItems().map(clone), before: getSnap(), moved: false, dup: e.altKey };
+      return;
+    }
+    if (!(e.shiftKey || e.ctrlKey || e.metaKey)) { S.sel = []; refreshSel(); }
+    drag = { kind: 'marquee', sx: x, sy: y, base: [...S.sel] }; marquee = { x0: x, y0: y, x1: x, y1: y };
+    return;
+  }
+  if (t === 'text') {
+    const hit = hitTest(x, y, tol);
+    if (hit && hit.type === 'text') { S.sel = [hit.id]; refreshSel(); openEditor(hit, false); return; }
+    const before = getSnap();
+    const it = newItem('text', { text: '' });
+    it.x = x - it.pad; it.y = y - it.pad - it.size * it.lineH / 2;
+    S.items.push(it); S.sel = [it.id]; refreshSel(); openEditor(it, true, before);
+    return;
+  }
+  const useSnap = S.snap && !(e.ctrlKey || e.metaKey);
+  const p = useSnap ? snapPt(x, y, snapTargets([]), 7 / vw().s) : { x, y };
+  pushHist();
+  const it = (t === 'arrow' || t === 'line') ? newItem(t, { x1: p.x, y1: p.y, x2: p.x, y2: p.y }) : newItem(t, { x: p.x, y: p.y, w: 0, h: 0 });
+  S.items.push(it); S.sel = [it.id];
+  drag = { kind: 'create', id: it.id, sx: p.x, sy: p.y, t, moved: false };
+  refreshSel();
+}
+function aMove(e) {
+  if (!S.doc) return;
+  const [x, y] = toDoc(e), v = vw(), thr = 7 / v.s, useSnap = S.snap && !(e.ctrlKey || e.metaKey);
+  updInfo(x, y);
+  if (!drag) {
+    if (S.tool !== 'select' || spaceDown) { if (hoverId) { hoverId = null; requestRender(); } return; }
+    const one = singleSel(), h = one && !one.locked && hitHandle(one, x, y);
+    const it = h ? null : hitTest(x, y, 7 / v.s);
+    cv.style.cursor = h ? HCURSOR[h] || 'nwse-resize' : it ? 'move' : 'default';
+    const nid = it ? it.id : null;
+    if (nid !== hoverId) { hoverId = nid; requestRender(); }
+    return;
+  }
+  S.guides = [];
+  if (drag.kind === 'move') {
+    let dx = x - drag.sx, dy = y - drag.sy;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) * v.s < 3) return;
+      drag.moved = true; pushHist(drag.before);
+      if (drag.dup) {   // Alt+drag = drag out copies, originals stay put
+        const copies = drag.orig.map(o => ({ ...clone(o), id: uid(), n: nextN(o.kind) }));
+        S.items.push(...copies); S.sel = copies.map(c => c.id); drag.orig = copies.map(clone); refreshSel();
+      }
+    }
+    if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    if (useSnap) {
+      const ob = unionBox(drag.orig);
+      const sn = snapBox({ x: ob.x + dx, y: ob.y + dy, w: ob.w, h: ob.h }, snapTargets(drag.orig.map(o => o.id)), thr);
+      dx += sn.ax; dy += sn.ay; S.guides = sn.lines;
+    }
+    for (const o of drag.orig) { const it = byId(o.id); if (it) translate(it, o, dx, dy); }
+  } else if (drag.kind === 'handle' || drag.kind === 'create') {
+    const it = byId(drag.id); if (!it) return;
+    if (!drag.moved) {
+      if (Math.hypot(x - drag.sx, y - drag.sy) * v.s < 3) return;
+      drag.moved = true; if (drag.kind === 'handle') pushHist(drag.before);
+    }
+    const T = useSnap ? snapTargets([it.id]) : null;
+    if (it.type === 'arrow') {
+      const end = drag.kind === 'create' ? 'p2' : drag.h;
+      const [ax, ay] = end === 'p2' ? [it.x1, it.y1] : [it.x2, it.y2];
+      let p = { x, y };
+      if (e.shiftKey) {
+        const st = Math.PI / 12, ang = Math.round(Math.atan2(y - ay, x - ax) / st) * st, len = Math.hypot(x - ax, y - ay);
+        p = { x: ax + Math.cos(ang) * len, y: ay + Math.sin(ang) * len };
+      } else if (T) { p = snapPt(x, y, T, thr); S.guides = p.lines; }
+      if (end === 'p2') { it.x2 = p.x; it.y2 = p.y; } else { it.x1 = p.x; it.y1 = p.y; }
+    } else if (it.type === 'text') {
+      const o = drag.orig, ob = bbox(o), f = clamp(Math.max((x - ob.x) / ob.w, (y - ob.y) / ob.h), 0.08, 40);
+      for (const k of ['size', 'pad', 'strokeW', 'radius', 'blur']) it[k] = o[k] * f;
+    } else {
+      const p = T ? snapPt(x, y, T, thr) : { x, y, lines: [] }; S.guides = p.lines;
+      if (drag.kind === 'create') {
+        const x0 = drag.sx, y0 = drag.sy; let w = p.x - x0, h = p.y - y0;
+        if (e.shiftKey || drag.t === 'circle') { const m = Math.max(Math.abs(w), Math.abs(h)); w = (Math.sign(w) || 1) * m; h = (Math.sign(h) || 1) * m; }
+        if (e.altKey) { it.x = x0 - Math.abs(w); it.y = y0 - Math.abs(h); it.w = 2 * Math.abs(w); it.h = 2 * Math.abs(h); }
+        else { it.x = Math.min(x0, x0 + w); it.y = Math.min(y0, y0 + h); it.w = Math.abs(w); it.h = Math.abs(h); }
+      } else resizeBox(it, drag.orig, drag.h, p, e.shiftKey, e.altKey);
+    }
+  } else if (drag.kind === 'marquee') {
+    marquee.x1 = x; marquee.y1 = y;
+    const r = { x: Math.min(marquee.x0, x), y: Math.min(marquee.y0, y), w: Math.abs(x - marquee.x0), h: Math.abs(y - marquee.y0) };
+    const hits = S.items.filter(it => {
+      if (it.hidden || it.locked) return false;
+      const b = bbox(it); return b.x <= r.x + r.w && b.x + b.w >= r.x && b.y <= r.y + r.h && b.y + b.h >= r.y;
+    }).map(it => it.id);
+    const next = [...new Set([...drag.base, ...hits])];
+    if (next.join() !== S.sel.join()) { S.sel = next; refreshSel(); }
+  }
+  requestRender(); syncEditor();
+}
+function resizeBox(it, o, h, p, keepRatio, fromCenter) {
+  let L = o.x, R = o.x + o.w, T = o.y, B = o.y + o.h;
+  const cx = (L + R) / 2, cy = (T + B) / 2;
+  if (h.includes('w')) L = p.x; if (h.includes('e')) R = p.x; if (h.includes('n')) T = p.y; if (h.includes('s')) B = p.y;
+  if (fromCenter) {
+    if (h.includes('w')) R = 2 * cx - L; if (h.includes('e')) L = 2 * cx - R;
+    if (h.includes('n')) B = 2 * cy - T; if (h.includes('s')) T = 2 * cy - B;
+  }
+  if (keepRatio && o.w > 0 && o.h > 0) {
+    const ar = o.w / o.h; let w = R - L, hh = B - T;
+    if (h.length === 2) {
+      if (Math.abs(w) / ar > Math.abs(hh)) hh = (Math.sign(hh) || 1) * Math.abs(w) / ar; else w = (Math.sign(w) || 1) * Math.abs(hh) * ar;
+      if (h.includes('w')) L = R - w; else R = L + w;
+      if (h.includes('n')) T = B - hh; else B = T + hh;
+    } else if (h === 'e' || h === 'w') { const nh = Math.abs(w) / ar; T = cy - nh / 2; B = cy + nh / 2; }
+    else { const nw = Math.abs(hh) * ar; L = cx - nw / 2; R = cx + nw / 2; }
+  }
+  it.x = Math.min(L, R); it.y = Math.min(T, B); it.w = Math.abs(R - L); it.h = Math.abs(B - T);
+}
+function aUp() {
+  if (!drag) return;
+  const d = drag; drag = null; S.guides = [];
+  if (d.kind === 'create') {
+    const it = byId(d.id);
+    if (it) {
+      const tooShort = it.type === 'arrow' && Math.hypot(it.x2 - it.x1, it.y2 - it.y1) * vw().s < 4;
+      if (tooShort) { S.items = S.items.filter(x => x !== it); S.sel = []; H.annotate.u.pop(); updUndo(); }
+      else if (!d.moved && it.type !== 'arrow') {   // click = default size
+        const u = U(), [w, h] = d.t === 'rect' ? [220, 140] : d.t === 'blur' ? [260, 90] : d.t === 'ellipse' ? [220, 140] : [160, 160];
+        it.w = w * u; it.h = h * u; it.x = d.sx - it.w / 2; it.y = d.sy - it.h / 2;
+      }
+    }
+  } else if (d.kind === 'marquee') marquee = null;
+  refreshAll();
+}
+cv.addEventListener('dblclick', e => {
+  if (S.mode !== 'annotate' || !S.doc) return;
+  const [x, y] = toDoc(e), it = hitTest(x, y, 7 / vw().s);
+  if (it && it.type === 'text') { S.sel = [it.id]; refreshSel(); openEditor(it, false); }
+});
+cv.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (S.mode !== 'annotate' || !S.doc) return;
+  const [x, y] = toDoc(e), it = hitTest(x, y, 7 / vw().s);
+  if (it) { pushHist(); S.items = S.items.filter(i => i !== it); S.sel = S.sel.filter(i => i !== it.id); refreshAll(); toast('Deleted — Ctrl+Z to undo'); }
+});
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (S.mode === 'collage') { cWheel(e); return; }
+  if (!S.doc) return;
+  const r = cv.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
+}, { passive: false });
+function updCursor() {
+  if (S.mode !== 'annotate') return;
+  cv.style.cursor = drag && drag.kind === 'view' ? 'grabbing' : (spaceDown || S.tool === 'hand') ? 'grab'
+    : S.tool === 'text' ? 'text' : S.tool === 'select' ? 'default' : 'crosshair';
+}
+
+// ───────────────────────── text editor ─────────────────────────
+const ed = $('#texted');
+function openEditor(it, isNew, before) {
+  editing = { id: it.id, isNew, before: before ?? getSnap(), orig: it.text }; textSel = null;
+  ed.value = it.text; ed.style.display = 'block'; syncEditor(); requestRender();
+  setTimeout(() => { if (!editing) return; ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }, 0);
+}
+function syncEditor() {
+  if (!editing || S.mode !== 'annotate') return;
+  const it = byId(editing.id); if (!it) { editing = null; ed.style.display = 'none'; return; }
+  const v = vw(), s = v.s, L = textLayout(it), fs = it.size * s, lh = it.size * it.lineH * s, extra = fs * 0.9 + 8;
+  let left = v.ox + (it.x + it.pad) * s;
+  if (it.align === 'center') left -= extra / 2; else if (it.align === 'right') left -= extra;
+  Object.assign(ed.style, {
+    left: left + 'px', top: (v.oy + (it.y + it.pad) * s) + 'px', width: (L.cw * s + extra) + 'px', height: (L.lines.length * lh) + 'px',
+    font: `${it.italic ? 'italic ' : ''}${it.weight} ${fs}px ${fontStack(it.font)}`, lineHeight: lh + 'px', color: it.color, textAlign: it.align,
+  });
+  ed.scrollLeft = 0; ed.scrollTop = 0;
+}
+ed.addEventListener('input', () => { const it = editing && byId(editing.id); if (!it) return; remapColors(it, it.text, ed.value); it.text = ed.value; syncEditor(); requestRender(); });
+ed.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Escape') { e.preventDefault(); commitEdit(); }
+});
+ed.addEventListener('blur', () => commitEdit());
+function commitEdit() {
+  if (!editing) return;
+  const e = editing; editing = null;
+  if (document.activeElement === ed) ed.blur();   // else the next shortcut key still lands in the hidden box
+  ed.style.display = 'none';
+  const it = byId(e.id);
+  if (it) {
+    it.text = it.text.replace(/\s+$/, '');
+    if (it.cc) { it.cc = it.cc.slice(0, it.text.length); if (!it.cc.some(Boolean)) delete it.cc; }
+    if (!it.text.trim()) {
+      S.items = S.items.filter(x => x !== it); S.sel = S.sel.filter(id => id !== it.id);
+      if (!e.isNew) pushHist(e.before);
+    } else if (e.isNew || it.text !== e.orig) pushHist(e.before);
+  }
+  refreshAll();
+}
+
+// ───────────────────────── annotate: actions ─────────────────────────
+function deleteSel() { if (!S.sel.length) return; pushHist(); S.items = S.items.filter(i => !S.sel.includes(i.id)); S.sel = []; refreshAll(); }
+function duplicateSel() {
+  if (!S.sel.length) return; pushHist(); const off = 18 * U();
+  const copies = selItems().map(o => { const c = { ...clone(o), id: uid(), n: nextN(o.kind) }; translate(c, o, off, off); return c; });
+  S.items.push(...copies); S.sel = copies.map(c => c.id); refreshAll();
+}
+function reorder(dir) {
+  if (!S.sel.length) return; pushHist();
+  const ids = new Set(S.sel), a = S.items;
+  if (dir === 2) S.items = [...a.filter(i => !ids.has(i.id)), ...a.filter(i => ids.has(i.id))];
+  else if (dir === -2) S.items = [...a.filter(i => ids.has(i.id)), ...a.filter(i => !ids.has(i.id))];
+  else if (dir === 1) { for (let i = a.length - 2; i >= 0; i--) if (ids.has(a[i].id) && !ids.has(a[i + 1].id)) [a[i], a[i + 1]] = [a[i + 1], a[i]]; }
+  else for (let i = 1; i < a.length; i++) if (ids.has(a[i].id) && !ids.has(a[i - 1].id)) [a[i], a[i - 1]] = [a[i - 1], a[i]];
+  refreshAll();
+}
+function align(how) {
+  const sel = selItems(); if (!sel.length || !S.doc) return; pushHist();
+  const ref = sel.length > 1 ? unionBox(sel) : { x: 0, y: 0, w: S.doc.w, h: S.doc.h };
+  for (const it of sel) {
+    const b = bbox(it); let dx = 0, dy = 0;
+    if (how === 'aL') dx = ref.x - b.x; if (how === 'aC') dx = ref.x + ref.w / 2 - (b.x + b.w / 2); if (how === 'aR') dx = ref.x + ref.w - (b.x + b.w);
+    if (how === 'aT') dy = ref.y - b.y; if (how === 'aM') dy = ref.y + ref.h / 2 - (b.y + b.h / 2); if (how === 'aB') dy = ref.y + ref.h - (b.y + b.h);
+    translate(it, clone(it), dx, dy);
+  }
+  refreshAll();
+}
+const GEOM_KEYS = ['id', 'type', 'kind', 'n', 'name', 'x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'text', 'hidden', 'locked'];
+let styleClip = null;
+function copyStyle() {
+  const it = singleSel() || selItems()[0]; if (!it) return;
+  styleClip = { U: U(), s: Object.fromEntries(Object.entries(it).filter(([k]) => !GEOM_KEYS.includes(k))) };
+  toast('Style copied — select others and press Ctrl+Shift+V');
+}
+function pasteStyle() {
+  if (!styleClip || !S.sel.length) return; pushHist(); const k = U() / styleClip.U;
+  for (const it of selItems()) for (const [key, v] of Object.entries(styleClip.s)) {
+    if (!(key in it) && key !== 'color') continue;
+    it[key] = UNIT_KEYS.includes(key) && typeof v === 'number' ? v * k : v;
+  }
+  refreshAll(); toast('Style applied');
+}
+let CLIP = null, pasteN = 0;
+function copySel(e) {
+  const data = { doc: S.doc.id, U: U(), items: selItems().map(clone) };
+  CLIP = data; pasteN = 0;
+  try { e.clipboardData.setData('text/plain', 'markframe:' + JSON.stringify(data)); e.preventDefault(); } catch { /* internal clip still works */ }
+}
+function pasteItems(data) {
+  if (!S.doc || !data.items || !data.items.length) return;
+  const k = U() / (data.U || 1), sameDoc = data.doc === S.doc.id;
+  pasteN++;
+  const off = (sameDoc ? pasteN : pasteN - 1) * 18 * U();
+  pushHist();
+  const items = data.items.map(o => {
+    const it = clone(o); it.id = uid(); scaleItem(it, k, k, k); translate(it, clone(it), off, off); delete it.hidden; delete it.locked;
+    it.n = nextN(it.kind); S.items.push(it); return it;
+  });
+  S.sel = items.map(i => i.id); refreshAll(); toast(`Pasted ${items.length} annotation${items.length > 1 ? 's' : ''}`);
+}
+
+// ───────────────────────── panel (properties) ─────────────────────────
+const CTL = {
+  width: { label: 'Thickness', kind: 'range', min: 0, max: 40, step: 0.5 },
+  dash: { label: 'Line', kind: 'seg', opts: [['solid', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h18"/></svg>', 'Solid'], ['dash', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h5M10.5 12h5M18 12h3"/></svg>', 'Dashed'], ['dot', '<svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M4 12h.01M9.3 12h.01M14.6 12h.01M20 12h.01"/></svg>', 'Dotted']] },
+  head: { label: 'Tip', kind: 'seg', opts: null },
+  tail: { label: 'Tail', kind: 'seg', opts: null },
+  headSize: { label: 'Tip size', kind: 'range', min: 0.3, max: 4, step: 0.05 },
+  halo: { label: 'Dark edge', kind: 'toggle' },
+  opacity: { label: 'Opacity', kind: 'range', min: 0.05, max: 1, step: 0.01, pct: true },
+  radius: { label: 'Corners', kind: 'range', min: 0, max: 200, step: 1 },
+  fill: { label: 'Fill colour', kind: 'color' },
+  fillOpacity: { label: 'Fill', kind: 'range', min: 0, max: 1, step: 0.01, pct: true },
+  blur: { label: 'Blur', kind: 'range', min: 0, max: 80, step: 0.5 },
+  font: { label: 'Font', kind: 'select' },
+  size: { label: 'Size', kind: 'range', min: 6, max: 400, step: 1 },
+  weight: { label: 'Weight', kind: 'seg', num: true, opts: [[400, 'Reg', 'Regular'], [600, 'Semi', 'Semibold'], [800, 'Bold', 'Bold'], [900, 'Black', 'Black']] },
+  italic: { label: 'Italic', kind: 'toggle' },
+  align: { label: 'Align', kind: 'seg', opts: [['left', '<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>', 'Left'], ['center', '<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>', 'Centre'], ['right', '<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>', 'Right']] },
+  lineH: { label: 'Line height', kind: 'range', min: 0.8, max: 2.5, step: 0.05 },
+  strokeW: { label: 'Outline', kind: 'range', min: 0, max: 40, step: 0.5 },
+  stroke: { label: 'Outline col.', kind: 'color' },
+  bg: { label: 'Box colour', kind: 'color' },
+  bgOpacity: { label: 'Box', kind: 'range', min: 0, max: 1, step: 0.01, pct: true },
+  pad: { label: 'Padding', kind: 'range', min: 0, max: 120, step: 0.5 },
+};
+const HEADS = [['none', '<svg class="i" viewBox="0 0 24 24"><path d="M4 12h16"/></svg>', 'None'], ['tri', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h11"/><path d="M13 7l8 5-8 5z" fill="currentColor"/></svg>', 'Filled'], ['open', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h17M14 7l6 5-6 5"/></svg>', 'Open'], ['dot', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h13"/><circle cx="17.5" cy="12" r="3.2" fill="currentColor"/></svg>', 'Dot'], ['bar', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h17M20 6v12"/></svg>', 'Bar']];
+CTL.head.opts = HEADS;
+CTL.tail.opts = HEADS.map(([v, s, t]) => [v, s.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" style="transform:scaleX(-1)"'), t]);
+const GROUPS = {
+  arrow: [['Stroke', ['width', 'dash']], ['Arrow heads', ['head', 'tail', 'headSize']], ['Effects', ['halo', 'opacity']]],
+  rect: [['Stroke', ['width', 'dash', 'radius']], ['Fill & blur', ['fill', 'fillOpacity', 'blur']], ['Effects', ['halo', 'opacity']]],
+  ellipse: [['Stroke', ['width', 'dash']], ['Fill & blur', ['fill', 'fillOpacity', 'blur']], ['Effects', ['halo', 'opacity']]],
+  text: [['Font', ['font', 'size', 'weight', 'italic', 'align', 'lineH']], ['Outline', ['strokeW', 'stroke']], ['Background box', ['bg', 'bgOpacity', 'blur', 'pad', 'radius']], ['Effects', ['halo', 'opacity']]],
+};
+const TOOL_KIND = { arrow: 'arrow', line: 'line', rect: 'rect', ellipse: 'ellipse', circle: 'circle', text: 'text', blur: 'blur' };
+function panelCtx() {
+  const items = selItems();
+  if (items.length) return { items, kind: items[0].kind, title: items.length > 1 ? `${items.length} selected` : labelOf(items[0]) };
+  const k = TOOL_KIND[S.tool];
+  return k ? { items: [], kind: k, title: `Next ${NAMES[k].toLowerCase()}` } : { items: [], kind: null, title: '' };
+}
+let PCTX = null;
+function getVal(k) {
+  const src = PCTX.items[0];
+  if (src && k in src) return UNIT_KEYS.includes(k) ? src[k] / U() : src[k];
+  return DEF[PCTX.kind][k];
+}
+const swHTML = (c, cur) => `<i data-c="${c}" title="${c}" class="${c === 'transparent' ? 'tp' : ''}${String(cur).toLowerCase() === c.toLowerCase() ? ' on' : ''}" style="${c === 'transparent' ? '' : `background:${c}`}"></i>`;
+const toHex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? '#' + [...c.slice(1)].map(x => x + x).join('') : '#ffffff');
+const curColor = () => (PCTX && PCTX.items[0] ? PCTX.items[0].color : DEF.color);
+function ctrlHTML(k) {
+  const c = CTL[k], v = getVal(k), lab = k === 'halo' && PCTX.kind === 'text' ? 'Shadow' : c.label;
+  if (c.kind === 'range') {
+    const shown = c.pct ? Math.round(v * 100) : r1(v);
+    return `<div class="row"><label>${lab}</label><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${v}"><input class="num" type="number" data-n="${k}" value="${shown}" step="${c.pct ? 1 : c.step}"></div>`;
+  }
+  if (c.kind === 'seg') return `<div class="row"><label>${lab}</label><div class="seg" data-k="${k}">${c.opts.map(([ov, txt, tip]) => `<button data-v="${ov}" title="${tip}" class="${String(ov) === String(v) ? 'on' : ''}">${txt}</button>`).join('')}</div></div>`;
+  if (c.kind === 'toggle') return `<div class="row"><label>${lab}</label><button class="switch${v ? ' on' : ''}" data-k="${k}"></button></div>`;
+  if (c.kind === 'color') return `<div class="row"><label>${lab}</label><button class="chip" data-k="${k}" style="--c:${v}"></button><span class="hexl">${v}</span></div>`;
+  if (c.kind === 'select') return `<div class="row"><label>${lab}</label><select data-k="${k}">${FONTS.map(f => `<option${f[0] === v ? ' selected' : ''} style="font-family:${f[1].replace(/"/g, "'")}">${f[0]}</option>`).join('')}</select></div>`;
+  return '';
+}
+function colorSecHTML() {
+  const cur = curColor();
+  return `<div class="sw" id="pal">${PALETTE.map(c => swHTML(c, cur)).join('')}</div>
+  <div class="row" style="margin-top:8px">
+    <label class="cpick" title="Any colour"><input type="color" id="cpick" value="${toHex(cur)}"><span id="cprev" style="background:${cur}"></span></label>
+    <input class="hex" id="chex" value="${cur}" spellcheck="false" title="Hex colour, e.g. #ff1744">
+    ${window.EyeDropper ? `<button class="btn ib sm" id="cdrop" title="Pick a colour from the screen">${icon('drop')}</button>` : ''}
+  </div>
+  <div class="sw recent" id="recent">${recent.map(c => swHTML(c, cur)).join('')}</div>`;
+}
+function buildPanel() {
+  const P = $('#props'), st = P.scrollTop;
+  PCTX = panelCtx();
+  const t = PCTX.kind ? KIND_TYPE[PCTX.kind] : null, n = PCTX.items.length;
+  let h = `<div class="sec"><h3>Colour<span class="grow"></span><span class="ctx">${esc(PCTX.title)}</span></h3>${colorSecHTML()}</div>`;
+  if (!t) h += `<div class="sec"><p class="note" style="margin:0">Pick a tool on the left to draw, or click an annotation to edit it. The colour above is used by the next annotation.<br><br>Tip: <b>Ctrl+C / Ctrl+V</b> copies annotations — paste them on another image too.</p></div>`;
+  else for (const [title, keys] of GROUPS[t]) h += `<div class="sec"><h3>${title}</h3>${keys.map(ctrlHTML).join('')}</div>`;
+  if (n) h += `<div class="sec"><h3>Arrange<span class="grow"></span><span class="ctx" style="color:var(--dim)">${n > 1 ? 'to selection' : 'to canvas'}</span></h3>
+    <div class="btns">${['aL', 'aC', 'aR', 'aT', 'aM', 'aB'].map(a => `<button class="btn" data-al="${a}" title="${{ aL: 'Align left', aC: 'Centre horizontally', aR: 'Align right', aT: 'Align top', aM: 'Centre vertically', aB: 'Align bottom' }[a]}">${icon(a)}</button>`).join('')}</div>
+    <div class="btns">
+      <button class="btn" data-act="front" title="Bring forward (Ctrl+]) · Shift = to front">${icon('front')}</button>
+      <button class="btn" data-act="back" title="Send backward (Ctrl+[) · Shift = to back">${icon('back')}</button>
+      <button class="btn" data-act="dup" title="Duplicate (Ctrl+D)">${icon('dup')}</button>
+      <button class="btn" data-act="cstyle" title="Copy style (Ctrl+Shift+C)">${icon('copystyle')}</button>
+      <button class="btn" data-act="pstyle" title="Paste style (Ctrl+Shift+V)"${styleClip ? '' : ' disabled'}>${icon('pastestyle')}</button>
+      <button class="btn danger" data-act="del" title="Delete (Del)">${icon('trash')}</button>
+    </div></div>`;
+  P.innerHTML = h; P.scrollTop = st;
+  bindPanel(P);
+}
+function bindPanel(P) {
+  $$('#pal i, #recent i', P).forEach(el => {
+    el.addEventListener('mousedown', e => e.preventDefault());   // keep the text editor (and its selection) open
+    el.addEventListener('click', () => setColor(el.dataset.c, false));
+  });
+  const cp = $('#cpick', P); cp.addEventListener('input', () => setColor(cp.value, true, true)); cp.addEventListener('change', () => addRecent(cp.value));
+  const hx = $('#chex', P); hx.addEventListener('change', () => { const v = hx.value.trim(); if (/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)) setColor(toHex(v[0] === '#' ? v : '#' + v), true); });
+  hx.addEventListener('keydown', e => { if (e.key === 'Enter') hx.blur(); });
+  const dr = $('#cdrop', P); if (dr) dr.addEventListener('click', () => new window.EyeDropper().open().then(r => setColor(r.sRGBHex, true)).catch(() => {}));
+  $$('input[type=range][data-k]', P).forEach(el => {
+    const k = el.dataset.k, c = CTL[k], nb = $(`input[data-n="${k}"]`, P);
+    el.addEventListener('input', () => { const v = +el.value; nb.value = c.pct ? Math.round(v * 100) : r1(v); setProp(k, v); });
+    el.addEventListener('pointerup', () => el.blur());
+    nb.addEventListener('input', () => { const raw = parseFloat(nb.value); if (!isFinite(raw)) return; const v = c.pct ? clamp(raw / 100, c.min, c.max) : Math.max(0, raw); el.value = v; setProp(k, v); });
+    nb.addEventListener('keydown', e => { if (e.key === 'Enter') nb.blur(); });
+  });
+  $$('.seg[data-k]', P).forEach(sg => sg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const k = sg.dataset.k;
+    $$('button', sg).forEach(x => x.classList.toggle('on', x === b)); setProp(k, CTL[k].num ? +b.dataset.v : b.dataset.v);
+  }));
+  $$('.switch[data-k]', P).forEach(sw => sw.addEventListener('click', () => { const on = !sw.classList.contains('on'); sw.classList.toggle('on', on); setProp(sw.dataset.k, on); }));
+  $$('.chip[data-k]', P).forEach(ch => ch.addEventListener('click', () => colorPop(ch, getVal(ch.dataset.k), c => { setProp(ch.dataset.k, c); ch.style.setProperty('--c', c); ch.nextElementSibling.textContent = c; })));
+  $$('select[data-k]', P).forEach(s => s.addEventListener('change', () => setProp(s.dataset.k, s.value)));
+  $$('[data-al]', P).forEach(b => b.addEventListener('click', () => align(b.dataset.al)));
+  $$('[data-act]', P).forEach(b => b.addEventListener('click', e => {
+    const a = b.dataset.act;
+    if (a === 'front') reorder(e.shiftKey ? 2 : 1); if (a === 'back') reorder(e.shiftKey ? -2 : -1);
+    if (a === 'dup') duplicateSel(); if (a === 'del') deleteSel(); if (a === 'cstyle') { copyStyle(); buildPanel(); } if (a === 'pstyle') pasteStyle();
+  }));
+}
+function setProp(k, v) {
+  if (!PCTX || !PCTX.kind) return;
+  if (PCTX.items.length) {
+    beginEdit();
+    for (const it of PCTX.items) if (k in it) { it[k] = UNIT_KEYS.includes(k) ? v * U() : v; if (DEF[it.kind] && k in DEF[it.kind]) DEF[it.kind][k] = v; }
+  } else DEF[PCTX.kind][k] = v;
+  saveSettings(); requestRender(); syncEditor();
+}
+function addRecent(c) {
+  if (PALETTE.includes(c.toLowerCase())) return;
+  recent = [c, ...recent.filter(x => x.toLowerCase() !== c.toLowerCase())].slice(0, 10);
+  saveSettings();
+  const r = $('#recent'); if (r) { r.innerHTML = recent.map(x => swHTML(x, curColor())).join(''); $$('i', r).forEach(el => el.addEventListener('click', () => setColor(el.dataset.c, false))); }
+}
+function setColor(c, custom, live) {
+  const t = singleSel();
+  if (t && t.type === 'text' && textSel && textSel.id === t.id && textSel.e > textSel.s) {   // colour only the selected words
+    beginEdit(); t.cc = Array.from({ length: t.text.length }, (_, i) => (t.cc && t.cc[i]) || null);
+    for (let i = textSel.s; i < Math.min(textSel.e, t.text.length); i++) t.cc[i] = c;
+  } else if (PCTX && PCTX.items.length) { beginEdit(); for (const it of PCTX.items) it.color = c; }
+  DEF.color = c;
+  if (custom && !live) addRecent(c);
+  $$('#pal i, #recent i').forEach(el => el.classList.toggle('on', el.dataset.c.toLowerCase() === c.toLowerCase()));
+  const pv = $('#cprev'); if (pv) pv.style.background = c;
+  const hx = $('#chex'); if (hx && document.activeElement !== hx) hx.value = c;
+  const cp = $('#cpick'); if (cp && !live) cp.value = toHex(c);
+  saveSettings(); renderLayers(); requestRender(); syncEditor();
+}
+
+// ───────────────────────── colour popover ─────────────────────────
+const pop = $('#pop');
+function colorPop(anchor, cur, cb, opts = {}) {
+  const list = [...(opts.transparent ? ['transparent'] : []), ...PALETTE];
+  pop.innerHTML = `<div class="sw">${list.map(c => swHTML(c, cur)).join('')}</div>
+    ${recent.length ? `<div class="lbl">Recent</div><div class="sw">${recent.map(c => swHTML(c, cur)).join('')}</div>` : ''}
+    <div class="row" style="margin-top:9px"><label class="cpick"><input type="color" value="${toHex(cur)}"><span style="background:${cur === 'transparent' ? '#fff' : cur}"></span></label>
+    <input class="hex" value="${cur}" spellcheck="false">${window.EyeDropper ? `<button class="btn ib sm" data-drop title="Pick from screen">${icon('drop')}</button>` : ''}</div>`;
+  pop.style.display = 'block';
+  const r = anchor.getBoundingClientRect(), ph = pop.offsetHeight;
+  pop.style.left = clamp(r.left - 60, 8, innerWidth - 266) + 'px';
+  pop.style.top = (r.bottom + 6 + ph > innerHeight ? Math.max(8, r.top - ph - 6) : r.bottom + 6) + 'px';
+  const preview = $('.cpick span', pop), hex = $('.hex', pop), pick = $('input[type=color]', pop);
+  const apply = (c, close) => { cb(c); preview.style.background = c === 'transparent' ? '#fff' : c; hex.value = c; $$('.sw i', pop).forEach(el => el.classList.toggle('on', el.dataset.c === c)); if (close) closePop(); };
+  $$('.sw i', pop).forEach(el => el.addEventListener('click', () => apply(el.dataset.c, true)));
+  pick.addEventListener('input', () => apply(pick.value, false));
+  pick.addEventListener('change', () => addRecent(pick.value));
+  hex.addEventListener('change', () => { const v = hex.value.trim(); if (/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)) { const c = toHex(v[0] === '#' ? v : '#' + v); apply(c, false); addRecent(c); } });
+  const dr = $('[data-drop]', pop); if (dr) dr.addEventListener('click', () => new window.EyeDropper().open().then(x => { apply(x.sRGBHex, false); addRecent(x.sRGBHex); }).catch(() => {}));
+}
+function closePop() { pop.style.display = 'none'; }
+document.addEventListener('pointerdown', e => { if (pop.style.display === 'block' && !pop.contains(e.target) && !e.target.closest('.chip,.dot')) closePop(); }, true);
+
+// ───────────────────────── layers list ─────────────────────────
+const LAYERS = $('#layers');
+function renderLayers() {
+  $('#lcount').textContent = S.items.length ? `· ${S.items.length}` : '';
+  if (!S.items.length) { LAYERS.innerHTML = `<div class="lempty">No annotations yet.<br>Pick a tool on the left and draw on the image.</div>`; return; }
+  LAYERS.innerHTML = [...S.items].reverse().map(it => `<div class="layer${S.sel.includes(it.id) ? ' sel' : ''}${it.hidden ? ' hid' : ''}" data-id="${it.id}" draggable="true">
+    <span class="ico">${icon(it.kind)}</span><span class="dot" title="Change colour" style="background:${it.color}"></span>
+    <span class="nm" title="${esc(labelOf(it))}">${esc(labelOf(it))}</span>
+    <button class="mini${it.locked ? ' act' : ''}" data-l="lock" title="${it.locked ? 'Unlock' : 'Lock (can\'t be clicked on the canvas)'}">${icon(it.locked ? 'lock' : 'unlock')}</button>
+    <button class="mini${it.hidden ? ' act' : ''}" data-l="eye" title="${it.hidden ? 'Show' : 'Hide'}">${icon(it.hidden ? 'eyeoff' : 'eye')}</button>
+    <button class="mini" data-l="del" title="Delete">${icon('trash')}</button></div>`).join('');
+}
+let lastLayerClick = null;
+LAYERS.addEventListener('click', e => {
+  const row = e.target.closest('.layer'); if (!row) return;
+  const it = byId(row.dataset.id); if (!it) return;
+  const b = e.target.closest('[data-l]');
+  if (b) {
+    pushHist();
+    if (b.dataset.l === 'del') { if (editing && editing.id === it.id) commitEdit(); S.items = S.items.filter(i => i !== it); S.sel = S.sel.filter(i => i !== it.id); }
+    else if (b.dataset.l === 'eye') { it.hidden = !it.hidden; if (it.hidden) S.sel = S.sel.filter(i => i !== it.id); }
+    else it.locked = !it.locked;
+    refreshAll(); return;
+  }
+  if (e.target.classList.contains('dot')) {
+    colorPop(e.target, it.color, c => { beginEdit(); it.color = c; DEF.color = c; saveSettings(); renderLayersKeepPop(); requestRender(); if (S.sel.includes(it.id)) buildPanel(); });
+    return;
+  }
+  if (e.shiftKey && lastLayerClick) {
+    const order = [...S.items].reverse().map(i => i.id), a = order.indexOf(lastLayerClick), z = order.indexOf(it.id);
+    if (a >= 0) S.sel = order.slice(Math.min(a, z), Math.max(a, z) + 1).filter(id => !byId(id).hidden);
+  } else if (e.ctrlKey || e.metaKey) S.sel = S.sel.includes(it.id) ? S.sel.filter(i => i !== it.id) : [...S.sel, it.id];
+  else S.sel = [it.id];
+  if (it.hidden) { it.hidden = false; }
+  lastLayerClick = it.id;
+  if (S.tool !== 'select') setTool('select', true);
+  refreshSel();
+});
+function renderLayersKeepPop() {   // update just the colour dots (rebuilding would detach the popover anchor)
+  for (const row of $$('.layer', LAYERS)) { const it = byId(row.dataset.id); if (it) $('.dot', row).style.background = it.color; }
+}
+LAYERS.addEventListener('dblclick', e => {
+  const row = e.target.closest('.layer'); if (!row || e.target.closest('[data-l],.dot')) return;
+  const it = byId(row.dataset.id); if (!it) return;
+  if (it.type === 'text') { S.sel = [it.id]; refreshSel(); openEditor(it, false); return; }
+  const nm = $('.nm', row), inp = document.createElement('input');
+  inp.value = labelOf(it); nm.innerHTML = ''; nm.appendChild(inp); inp.focus(); inp.select();
+  const done = ok => { if (ok && inp.value.trim() && inp.value.trim() !== labelOf(it)) { pushHist(); it.name = inp.value.trim(); } renderLayers(); buildPanel(); };
+  inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); });
+  inp.addEventListener('blur', () => done(true));
+});
+let dragLayer = null;
+LAYERS.addEventListener('dragstart', e => { const row = e.target.closest('.layer'); if (!row) return; dragLayer = row.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-markframe-layer', dragLayer); });
+LAYERS.addEventListener('dragover', e => {
+  if (!dragLayer) return; e.preventDefault();
+  const row = e.target.closest('.layer'); $$('.layer', LAYERS).forEach(r => r.classList.remove('dropA', 'dropB'));
+  if (!row || row.dataset.id === dragLayer) return;
+  const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? 'dropA' : 'dropB');
+});
+LAYERS.addEventListener('drop', e => {
+  if (!dragLayer) return; e.preventDefault();
+  const row = e.target.closest('.layer'), src = byId(dragLayer); dragLayer = null;
+  if (!row || !src || row.dataset.id === src.id) { renderLayers(); return; }
+  const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
+  pushHist();
+  S.items = S.items.filter(i => i !== src);
+  const ti = S.items.findIndex(i => i.id === row.dataset.id);
+  S.items.splice(above ? ti + 1 : ti, 0, src);   // list is drawn top-most first
+  refreshAll();
+});
+LAYERS.addEventListener('dragend', () => { dragLayer = null; $$('.layer', LAYERS).forEach(r => r.classList.remove('dropA', 'dropB')); });
+
+// ───────────────────────── tools ─────────────────────────
+const TOOLS = [['select', 'V', 'Select & move'], ['hand', 'H', 'Pan (or hold Space)'], null, ['arrow', 'A', 'Arrow'], ['line', 'L', 'Line'],
+  ['rect', 'R', 'Rectangle'], ['ellipse', 'E', 'Ellipse / oval'], ['circle', 'C', 'Circle'], ['text', 'T', 'Text'], ['blur', 'B', 'Blur box — hide or soften an area']];
+const HINTS = {
+  select: 'Click to select · Shift+click = multi · Alt+drag = duplicate · drag on empty space = box select · right click = delete',
+  hand: 'Drag to pan · wheel to zoom',
+  arrow: 'Drag from the tail to the tip · Shift = 15° steps · Ctrl = no magnet',
+  line: 'Drag to draw · Shift = 15° steps · Ctrl = no magnet',
+  rect: 'Drag to draw · Shift = square · Alt = from the centre · click = default size',
+  ellipse: 'Drag to draw · Shift = circle · Alt = from the centre',
+  circle: 'Drag to draw a circle · stretch it into an oval later with the side handles',
+  text: 'Click to place · Enter = done · Shift+Enter = new line · drag the corner handle to resize',
+  blur: 'Drag over what you want to hide — frosted blur, adjustable in the panel',
+};
+$('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tool" data-tool="${t[0]}" title="${t[2]} (${t[1]})">${icon(t[0])}<kbd>${t[1]}</kbd></button>` : '<div class="tsep"></div>').join('')
+  + `<div class="grow"></div><button class="tool" id="bSnap" title="Magnetic guides: canvas centre & edges, other annotations. Hold Ctrl while dragging to bypass.">${icon('magnet')}</button>`;
+$$('#tools [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$('#bSnap').addEventListener('click', () => { S.snap = !S.snap; $('#bSnap').classList.toggle('on', S.snap); saveSettings(); toast(S.snap ? 'Magnet on' : 'Magnet off'); });
+function setTool(t, keepSel) {
+  commitEdit(); S.tool = t;
+  $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  if (!keepSel && t !== 'select' && t !== 'hand') S.sel = [];
+  updHint(); updCursor(); refreshSel();
+}
+function updHint() {
+  $('#hint').textContent = S.mode === 'collage'
+    ? 'Drag photos into cells · drag a photo to reframe it · wheel = zoom · drag the gaps to resize cells'
+    : S.doc ? HINTS[S.tool] : 'Open, drop or paste an image to start';
+}
+function updInfo(x, y) {
+  const el = $('#info');
+  if (S.mode === 'collage') { const f = ALL_FMT.find(f => f[0] === C.fmt.key); el.textContent = `${C.fmt.w} × ${C.fmt.h} px · ${f ? f[1] : 'Custom'}`; return; }
+  if (!S.doc) { el.textContent = ''; return; }
+  el.textContent = `${S.doc.w} × ${S.doc.h} px · ${Math.round(V.annotate.s * 100)}%` + (x != null && x >= 0 && y >= 0 && x <= S.doc.w && y <= S.doc.h ? ` · ${Math.round(x)}, ${Math.round(y)}` : '');
+}
+
+function refreshSel() { buildPanel(); renderLayers(); requestRender(); }
+function refreshAll() { buildPanel(); renderLayers(); requestRender(); syncEditor(); updUndo(); updInfo(); $('#empty').style.display = S.doc ? 'none' : ''; }
+
+// ───────────────────────── opening images ─────────────────────────
+function loadImg(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => res(img); img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    img.src = url;
+  });
+}
+const isImageFile = f => f && (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|svg|ico)$/i.test(f.name || ''));
+async function openImageFile(file) {
+  if (!isImageFile(file)) return toast('That file is not an image');
+  try { const img = await loadImg(file); setDocImage(img, img.naturalWidth, img.naturalHeight, (file.name || 'pasted').replace(/\.[^.]+$/, '') || 'image'); }
+  catch { toast('This image format cannot be opened in the browser (HEIC? convert to JPG first)'); }
+}
+function setDocImage(src, w, h, name, opts = {}) {
+  commitEdit();
+  if (!w || !h) return toast('Empty image');
+  const prev = S.doc, Un = clamp(Math.max(w, h) / 1400, 0.4, 12);
+  const doc = { id: uid(), w, h, img: src, name: name || 'image', U: Un, bg: opts.bg || '#ffffff' };
+  const hA = H.annotate;
+  if (prev && S.items.length) {
+    const scaled = S.items.map(it => scaleItem(clone(it), w / prev.w, h / prev.h, Un / prev.U));
+    if (opts.keep && Math.abs(w / h - prev.w / prev.h) < 0.01) { S.items = scaled; hA.u = []; hA.r = []; }
+    else { hA.u = [JSON.stringify(scaled)]; hA.r = []; S.items = []; toast('New image — Ctrl+Z brings back the previous annotations', 4500); }
+  } else { hA.u = []; hA.r = []; S.items = []; }
+  S.sel = []; S.doc = doc; V.annotate.fitted = true;
+  if (S.mode === 'annotate') fit('annotate'); else V.annotate.fitted = true;
+  document.title = `${doc.name} — MarkFrame`;
+  updHint(); refreshAll();
+}
+const fileIn = $('#fileIn'); let pickTarget = null;
+function openPicker(target, cell = null) { pickTarget = { target, cell }; fileIn.multiple = target === 'collage' && cell == null; fileIn.value = ''; fileIn.click(); }
+fileIn.addEventListener('change', () => {
+  const files = [...fileIn.files]; if (!files.length || !pickTarget) return;
+  if (pickTarget.target === 'annotate') openImageFile(files[0]); else addPhotos(files, pickTarget.cell);
+});
+
+// drag & drop from the desktop / explorer
+let dzT = 0;
+const dz = $('#dropzone');
+window.addEventListener('dragover', e => {
+  if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+  e.preventDefault(); dz.textContent = S.mode === 'annotate' ? 'Drop to open the image' : 'Drop photos — on a cell to place them there';
+  dz.classList.add('on'); clearTimeout(dzT); dzT = setTimeout(() => dz.classList.remove('on'), 160);
+  if (S.mode === 'collage') { const i = cellAtClient(e); if (i !== C.dropTarget) { C.dropTarget = i; requestRender(); } }
+});
+window.addEventListener('drop', e => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); dz.classList.remove('on');
+  const files = [...e.dataTransfer.files].filter(isImageFile);
+  if (!files.length) return toast('No images in what you dropped');
+  if (S.mode === 'annotate') openImageFile(files[0]);
+  else { const i = cellAtClient(e); C.dropTarget = -1; addPhotos(files, i >= 0 ? i : null); }
+});
+
+// clipboard: images in, annotations in/out
+const isField = el => el && (el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && !['range', 'checkbox', 'button', 'color'].includes(el.type)));
+document.addEventListener('copy', e => { if (isField(document.activeElement) || S.mode !== 'annotate' || !S.sel.length || !S.doc) return; copySel(e); toast(`Copied ${S.sel.length} — Ctrl+V to paste (works on another image too)`); });
+document.addEventListener('cut', e => { if (isField(document.activeElement) || S.mode !== 'annotate' || !S.sel.length || !S.doc) return; copySel(e); deleteSel(); });
+document.addEventListener('paste', e => {
+  if (isField(document.activeElement)) return;
+  const dt = e.clipboardData; if (!dt) return;
+  const files = [...dt.items].filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); if (S.mode === 'annotate') openImageFile(files[0]); else addPhotos(files, C.sel >= 0 && !photoOf(C.cells[C.sel]) ? C.sel : null); return; }
+  let data = null; const txt = dt.getData('text/plain');
+  if (txt && txt.startsWith('markframe:')) { try { data = JSON.parse(txt.slice(10)); } catch { data = null; } }
+  if (!data) data = CLIP;
+  if (data && S.mode === 'annotate' && S.doc) { e.preventDefault(); pasteItems(data); }
+});
+
+// ───────────────────────── keyboard ─────────────────────────
+const KEYTOOLS = { v: 'select', h: 'hand', a: 'arrow', l: 'line', r: 'rect', e: 'ellipse', c: 'circle', t: 'text', b: 'blur' };
+window.addEventListener('keydown', e => {
+  const inField = isField(e.target) || e.target.tagName === 'SELECT';
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  const modal = $('.modal.open');
+  if (modal) { if (e.key === 'Escape') modal.classList.remove('open'); if (e.key === 'Enter' && modal.id === 'mExport' && !inField) doExport(); return; }
+  if (inField) return;
+  if (e.key === ' ' && S.mode === 'annotate') { e.preventDefault(); if (!spaceDown) { spaceDown = true; updCursor(); } return; }
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && k === 'o') { e.preventDefault(); openPicker(S.mode === 'annotate' ? 'annotate' : 'collage'); return; }
+  if (mod && (k === 's' || k === 'e')) { e.preventDefault(); openExport(); return; }
+  if (e.target.tagName === 'INPUT' && e.target.type === 'range' && e.key.startsWith('Arrow')) return;
+  if (S.mode === 'collage') {
+    if ((e.key === 'Delete' || e.key === 'Backspace') && C.sel >= 0) { e.preventDefault(); clearCell(C.sel); }
+    if (e.key === 'Escape') { C.sel = -1; cRefresh(); }
+    return;
+  }
+  if (mod && k === 'a') { e.preventDefault(); S.sel = S.items.filter(i => !i.hidden && !i.locked).map(i => i.id); setTool('select', true); return; }
+  if (mod && k === 'd') { e.preventDefault(); duplicateSel(); return; }
+  if (mod && e.shiftKey && k === 'c') { e.preventDefault(); copyStyle(); buildPanel(); return; }
+  if (mod && e.shiftKey && k === 'v') { e.preventDefault(); pasteStyle(); return; }
+  if (mod && (e.key === ']' || e.code === 'BracketRight')) { e.preventDefault(); reorder(e.shiftKey ? 2 : 1); return; }
+  if (mod && (e.key === '[' || e.code === 'BracketLeft')) { e.preventDefault(); reorder(e.shiftKey ? -2 : -1); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); return; }
+  if (e.key === 'Escape') { if (S.sel.length) { S.sel = []; refreshSel(); } else setTool('select'); return; }
+  if (e.key === 'Enter' && singleSel() && singleSel().type === 'text') { e.preventDefault(); openEditor(singleSel(), false); return; }
+  if (e.key.startsWith('Arrow') && S.sel.length) {
+    e.preventDefault(); beginEdit(); const st = (e.shiftKey ? 10 : 1) / Math.min(1, vw().s);
+    const dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;
+    for (const it of selItems()) if (!it.locked) translate(it, clone(it), dx, dy);
+    requestRender(); return;
+  }
+  if (mod || e.altKey) return;
+  if (KEYTOOLS[k]) { setTool(KEYTOOLS[k]); return; }
+  if (e.key === '0') fit('annotate');
+  if (e.key === '1') setZoom(1);
+  if (e.key === '+' || e.key === '=') setZoom(vw().s * 1.25);
+  if (e.key === '-') setZoom(vw().s / 1.25);
+});
+window.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; updCursor(); } });
+window.addEventListener('blur', () => { spaceDown = false; updCursor(); });
+
+// ════════════════════════════════════════════════════════════════════
+//  COLLAGE
+// ════════════════════════════════════════════════════════════════════
+const Lf = () => ({ t: 'L' });
+const Sp = (d, k, s) => ({ t: 'S', d, k, s: s || k.map(() => 1) });
+const rowN = n => (n === 1 ? Lf() : Sp('h', Array.from({ length: n }, Lf)));
+const colN = n => (n === 1 ? Lf() : Sp('v', Array.from({ length: n }, Lf)));
+const distribute = (n, r) => Array.from({ length: r }, (_, i) => Math.floor(n / r) + (i < n % r ? 1 : 0));
+const countLeaves = n => (n.t === 'L' ? 1 : n.k.reduce((a, c) => a + countLeaves(c), 0));
+const tplCache = {};
+function templates(n) {
+  if (tplCache[n]) return tplCache[n];
+  const out = [], add = t => { const key = JSON.stringify(t); if (!out.some(o => o.key === key)) out.push({ key, t }); };
+  if (n === 1) add(Lf());
+  for (let r = 1; r <= Math.min(n, 5); r++) {
+    const counts = distribute(n, r); if (Math.max(...counts) > 5) continue;
+    for (const cs of [counts, [...counts].reverse()]) {
+      add(r === 1 ? rowN(n) : Sp('v', cs.map(rowN)));
+      add(r === 1 ? colN(n) : Sp('h', cs.map(colN)));
+    }
+  }
+  if (n >= 2 && n - 1 <= 5) {
+    add(Sp('v', [Lf(), rowN(n - 1)], [2, 1])); add(Sp('v', [rowN(n - 1), Lf()], [1, 2]));
+    add(Sp('h', [Lf(), colN(n - 1)], [2, 1])); add(Sp('h', [colN(n - 1), Lf()], [1, 2]));
+  }
+  if (n >= 4 && n - 2 <= 4) { add(Sp('v', [rowN(2), rowN(n - 2)], [3, 2])); add(Sp('h', [colN(2), colN(n - 2)], [3, 2])); }
+  if (n >= 5 && (n - 1) % 2 === 0 && (n - 1) / 2 <= 3) {
+    const m = (n - 1) / 2;
+    add(Sp('h', [colN(m), Lf(), colN(m)], [1, 2, 1])); add(Sp('v', [rowN(m), Lf(), rowN(m)], [1, 2, 1]));
+  }
+  if (n >= 3 && n <= 6) { add(Sp('h', [Lf(), Sp('v', [Lf(), rowN(n - 2)])], [3, 2])); add(Sp('v', [Lf(), Sp('h', [Lf(), colN(n - 2)])], [3, 2])); }
+  return (tplCache[n] = out);
+}
+const cU = () => Math.max(C.fmt.w, C.fmt.h) / 1080;
+function cGeom(layout = C.layout, fw = C.fmt.w, fh = C.fmt.h, gap = C.gap * cU(), mar = C.margin * cU()) {
+  const leaves = [], divs = [];
+  (function walk(n, r) {
+    if (n.t === 'L') { leaves.push({ r }); return; }
+    const hz = n.d === 'h', k = n.k.length, len = Math.max(1, (hz ? r.w : r.h) - gap * (k - 1)), sum = n.s.reduce((a, b) => a + b, 0);
+    let pos = hz ? r.x : r.y;
+    n.k.forEach((ch, i) => {
+      const l = len * n.s[i] / sum;
+      walk(ch, hz ? { x: pos, y: r.y, w: l, h: r.h } : { x: r.x, y: pos, w: r.w, h: l });
+      pos += l;
+      if (i < k - 1) { divs.push({ node: n, i, hz, at: pos + gap / 2, r, len, sum }); pos += gap; }
+    });
+  })(layout, { x: mar, y: mar, w: Math.max(1, fw - 2 * mar), h: Math.max(1, fh - 2 * mar) });
+  return { leaves, divs };
+}
+const emptyCell = () => ({ pid: null, zoom: 1, px: 0, py: 0, fit: 'cover' });
+const photoById = id => C.photos.find(p => p.id === id) || null;
+const photoOf = cell => (cell ? photoById(cell.pid) : null);
+function place(ph, cell, r) {
+  const base = cell.fit === 'contain' ? Math.min(r.w / ph.w, r.h / ph.h) : Math.max(r.w / ph.w, r.h / ph.h);
+  const s = base * cell.zoom, w = ph.w * s, h = ph.h * s, mx = Math.abs(w - r.w) / 2, my = Math.abs(h - r.h) / 2;
+  return { x: r.x + (r.w - w) / 2 + cell.px * mx, y: r.y + (r.h - h) / 2 + cell.py * my, w, h, mx, my };
+}
+function tplScore(t) {
+  const G = cGeom(t), un = C.photos.filter(p => !C.cells.some(c => c.pid === p.id));
+  let s = 0, j = 0;
+  G.leaves.forEach((L, i) => {
+    const ph = photoOf(C.cells[i]) || un[j++] || null, ar = ph ? ph.w / ph.h : 1;
+    s += Math.abs(Math.log((L.r.w / L.r.h) / ar));
+  });
+  return s / G.leaves.length;
+}
+function bestTemplate(n) { return templates(n).map(t => ({ t, sc: tplScore(t.t) })).sort((a, b) => a.sc - b.sc)[0].t; }
+function useTemplate(tpl) {
+  C.layout = clone(tpl.t); C.tplKey = tpl.key;
+  const n = countLeaves(C.layout);
+  C.cells = Array.from({ length: n }, (_, i) => C.cells[i] || emptyCell());
+  if (C.sel >= n) C.sel = -1;
+  fillEmpty();
+}
+function fillEmpty() {
+  const un = C.photos.filter(p => !C.cells.some(c => c.pid === p.id));
+  for (const c of C.cells) if (!photoOf(c) && un.length) Object.assign(c, emptyCell(), { pid: un.shift().id });
+}
+function setCount(n) { n = clamp(n, 1, 12); cPush(); useTemplate(bestTemplate(n)); cRefresh(true); }
+async function addPhotos(files, cellIdx) {
+  files = files.filter(isImageFile); if (!files.length) return;
+  const added = [];
+  for (const f of files) {
+    try { const img = await loadImg(f); added.push({ id: uid(), img, w: img.naturalWidth, h: img.naturalHeight, name: f.name || 'photo', src: img.src }); }
+    catch { toast(`Can't open ${f.name || 'image'} (HEIC? convert to JPG first)`); }
+  }
+  if (!added.length) return;
+  cPush();
+  C.photos.push(...added);
+  if (cellIdx != null && C.cells[cellIdx]) C.cells[cellIdx] = { ...emptyCell(), pid: added[0].id };
+  const unassigned = C.photos.filter(p => !C.cells.some(c => c.pid === p.id)).length;
+  const empty = C.cells.filter(c => !photoOf(c)).length;
+  if (unassigned > empty && C.cells.length < 12) useTemplate(bestTemplate(Math.min(12, C.cells.length + unassigned - empty)));
+  else fillEmpty();
+  cRefresh(true);
+  toast(`${added.length} photo${added.length > 1 ? 's' : ''} added`);
+}
+function assignPhoto(i, pid) {
+  if (!C.cells[i]) return; cPush();
+  const j = C.cells.findIndex(c => c.pid === pid);
+  if (j >= 0 && j !== i) C.cells[j] = C.cells[i].pid ? { ...emptyCell(), pid: C.cells[i].pid } : emptyCell();
+  C.cells[i] = { ...emptyCell(), pid }; C.sel = i; cRefresh();
+}
+function swapCells(a, b) { if (a === b || !C.cells[a] || !C.cells[b]) return; cPush(); [C.cells[a], C.cells[b]] = [C.cells[b], C.cells[a]]; C.sel = b; cRefresh(); }
+function clearCell(i) { if (!photoOf(C.cells[i])) return; cPush(); C.cells[i] = emptyCell(); cRefresh(); }
+function removePhoto(pid) {
+  cPush(); C.photos = C.photos.filter(p => p.id !== pid);
+  C.cells = C.cells.map(c => (c.pid === pid ? emptyCell() : c)); cRefresh();
+}
+const cPush = () => { if (S.mode === 'collage') pushHist(); else H.collage.u.push(getSnap('collage')); };
+
+// collage render
+function drawCell(c, r, cell, forExport, i) {
+  const ph = photoOf(cell), rad = Math.min(C.radius * cU(), r.w / 2, r.h / 2);
+  c.save(); c.beginPath(); rrect(c, r.x, r.y, r.w, r.h, rad); c.clip();
+  if (ph) { const p = place(ph, cell, r); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(ph.img, p.x, p.y, p.w, p.h); }
+  else if (!forExport) {
+    const s = vw().s;
+    c.fillStyle = C.dropTarget === i ? 'rgba(124,108,255,.30)' : 'rgba(124,108,255,.10)'; c.fillRect(r.x, r.y, r.w, r.h);
+    c.strokeStyle = 'rgba(160,150,255,.55)'; c.lineWidth = 1.2 / s; c.setLineDash([5 / s, 4 / s]);
+    c.beginPath(); rrect(c, r.x + 0.6 / s, r.y + 0.6 / s, r.w - 1.2 / s, r.h - 1.2 / s, rad); c.stroke(); c.setLineDash([]);
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, a = Math.min(12 / s, r.w / 6, r.h / 6);
+    c.strokeStyle = 'rgba(124,108,255,.9)'; c.lineWidth = 2 / s; c.beginPath(); c.moveTo(cx - a, cy); c.lineTo(cx + a, cy); c.moveTo(cx, cy - a); c.lineTo(cx, cy + a); c.stroke();
+    if (r.h * s > 70 && r.w * s > 90) { c.fillStyle = 'rgba(124,108,255,.9)'; c.font = `600 ${11.5 / s}px ${FONTS[0][1]}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('Drop or click to add', cx, cy + a + 8 / s); }
+  }
+  c.restore();
+}
+function renderCollageTo(c, forExport) {
+  const { w, h } = C.fmt;
+  if (C.bg !== 'transparent') { c.fillStyle = C.bg; c.fillRect(0, 0, w, h); }
+  cGeom().leaves.forEach((L, i) => drawCell(c, L.r, C.cells[i], forExport, i));
+}
+function renderCollage() {
+  if (!C.layout) return;
+  const { w, h } = C.fmt, v = vw();
+  paintBackdrop(w, h, C.bg);
+  g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
+  renderCollageTo(g, false);
+  g.restore();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const G = cGeom();
+  const box = (r, color, lw) => { const [x, y] = toScr(r.x, r.y); g.strokeStyle = color; g.lineWidth = lw; g.strokeRect(x + lw / 2, y + lw / 2, r.w * v.s - lw, r.h * v.s - lw); };
+  if (C.hover >= 0 && C.hover !== C.sel && G.leaves[C.hover] && !drag) box(G.leaves[C.hover].r, 'rgba(255,255,255,.35)', 1.5);
+  if (C.sel >= 0 && G.leaves[C.sel]) box(G.leaves[C.sel].r, '#8b7dff', 2.5);
+  if (C.dropTarget >= 0 && G.leaves[C.dropTarget]) box(G.leaves[C.dropTarget].r, '#22d3ee', 3);
+  const hd = (drag && drag.kind === 'div') ? drag.dv : C.hoverDiv;
+  if (hd) {
+    const d = G.divs.find(x => x.node === hd.node && x.i === hd.i);
+    if (d) {
+      g.strokeStyle = '#8b7dff'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath();
+      if (d.hz) { const [x, y0] = toScr(d.at, d.r.y), [, y1] = toScr(d.at, d.r.y + d.r.h); g.moveTo(x, y0 + 6); g.lineTo(x, y1 - 6); }
+      else { const [x0, y] = toScr(d.r.x, d.at), [x1] = toScr(d.r.x + d.r.w, d.at); g.moveTo(x0 + 6, y); g.lineTo(x1 - 6, y); }
+      g.stroke();
+      // grip
+      const [gx, gy] = d.hz ? toScr(d.at, d.r.y + d.r.h / 2) : toScr(d.r.x + d.r.w / 2, d.at);
+      g.fillStyle = '#fff'; g.beginPath(); if (d.hz) rrect(g, gx - 4, gy - 14, 8, 28, 4); else rrect(g, gx - 14, gy - 4, 28, 8, 4); g.fill();
+    }
+  }
+  if (C.guide) {
+    g.save(); g.strokeStyle = '#ff2fd8'; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath();
+    if (C.guide.hz) { const [x] = toScr(C.guide.at, 0); g.moveTo(Math.round(x) + 0.5, v.oy); g.lineTo(Math.round(x) + 0.5, v.oy + h * v.s); }
+    else { const [, y] = toScr(0, C.guide.at); g.moveTo(v.ox, Math.round(y) + 0.5); g.lineTo(v.ox + w * v.s, Math.round(y) + 0.5); }
+    g.stroke(); g.restore();
+  }
+  placeCellTools(G);
+}
+const CT = $('#celltools');
+CT.innerHTML = `<button data-act="swap" title="Drag onto another cell to swap">${icon('swap')}</button>
+  <button data-act="fit" title="Fill the cell / fit the whole photo">${icon('fit')}</button>
+  <button data-act="zout" title="Zoom out">${icon('zoomout')}</button><button data-act="zin" title="Zoom in">${icon('zoomin')}</button>
+  <button data-act="center" title="Re-centre">${icon('center')}</button>
+  <button data-act="replace" title="Replace photo">${icon('image')}</button>
+  <button data-act="remove" title="Remove photo from this cell (Del)">${icon('x')}</button>`;
+function placeCellTools(G) {
+  const cell = C.cells[C.sel], L = G.leaves[C.sel];
+  if (S.mode !== 'collage' || !L || !photoOf(cell) || (drag && drag.kind === 'ppan') || ghostOn) { CT.style.display = 'none'; return; }
+  const [x, y] = toScr(L.r.x, L.r.y);
+  CT.style.display = 'flex';
+  const wCT = CT.offsetWidth, cellW = L.r.w * vw().s;
+  CT.style.left = clamp(x + Math.max(6, (cellW - wCT) / 2), 4, SW - wCT - 4) + 'px';
+  CT.style.top = clamp(y + 8, 4, SH - 40) + 'px';
+}
+CT.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.act === 'swap') { const src = C.sel, ph = photoOf(C.cells[src]); if (ph) ghostDrag(e, ph.src, t => swapCells(src, t)); }
+});
+CT.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const cell = C.cells[C.sel]; if (!cell) return;
+  const a = b.dataset.act;
+  if (a === 'fit') { cPush(); cell.fit = cell.fit === 'cover' ? 'contain' : 'cover'; cell.zoom = 1; cell.px = cell.py = 0; cRefresh(); }
+  if (a === 'zin' || a === 'zout') { beginEdit(); setCellZoom(cell, cell.zoom * (a === 'zin' ? 1.15 : 1 / 1.15)); }
+  if (a === 'center') { cPush(); cell.px = cell.py = 0; cRefresh(); }
+  if (a === 'replace') openPicker('collage', C.sel);
+  if (a === 'remove') clearCell(C.sel);
+});
+function setCellZoom(cell, z) { cell.zoom = clamp(z, cell.fit === 'contain' ? 0.2 : 1, 12); requestRender(); renderCellPanel(); }
+
+// collage pointer
+function hitDivider(G, x, y, thr) {
+  let best = null, bd = Infinity;
+  const gap = C.gap * cU();
+  for (const d of G.divs) {
+    const along = d.hz ? y >= d.r.y && y <= d.r.y + d.r.h : x >= d.r.x && x <= d.r.x + d.r.w;
+    const dist = Math.abs((d.hz ? x : y) - d.at);
+    if (along && dist < Math.max(gap / 2, thr) && dist < bd) { bd = dist; best = d; }
+  }
+  return best;
+}
+const cellAt = (G, x, y) => G.leaves.findIndex(L => x >= L.r.x && x <= L.r.x + L.r.w && y >= L.r.y && y <= L.r.y + L.r.h);
+function cellAtClient(e) {
+  const r = cv.getBoundingClientRect();
+  if (S.mode !== 'collage' || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return -1;
+  const [x, y] = toDoc(e); return cellAt(cGeom(), x, y);
+}
+function cDown(e) {
+  const [x, y] = toDoc(e), G = cGeom(), thr = 8 / vw().s;
+  const dv = hitDivider(G, x, y, thr);
+  if (dv) { drag = { kind: 'div', dv, sx: x, sy: y, s0: [...dv.node.s], before: getSnap(), moved: false }; return; }
+  const i = cellAt(G, x, y);
+  if (i < 0) { C.sel = -1; cRefresh(); return; }
+  C.sel = i;
+  const cell = C.cells[i];
+  drag = photoOf(cell) ? { kind: 'ppan', i, sx: x, sy: y, px: cell.px, py: cell.py, before: getSnap(), moved: false } : { kind: 'pick', i };
+  cRefresh();
+}
+function cMove(e) {
+  const [x, y] = toDoc(e), G = cGeom(), v = vw(), thr = 8 / v.s;
+  if (!drag) {
+    const dv = hitDivider(G, x, y, thr), i = dv ? -1 : cellAt(G, x, y);
+    cv.style.cursor = dv ? (dv.hz ? 'col-resize' : 'row-resize') : i >= 0 ? (photoOf(C.cells[i]) ? 'grab' : 'copy') : 'default';
+    const changed = (dv ? dv.node : null) !== (C.hoverDiv ? C.hoverDiv.node : null) || (dv && C.hoverDiv && dv.i !== C.hoverDiv.i) || i !== C.hover;
+    C.hoverDiv = dv; C.hover = i; if (changed) requestRender();
+    return;
+  }
+  if (drag.kind === 'div') {
+    const { dv } = drag, n = dv.node, per = dv.len / dv.sum;
+    let delta = (dv.hz ? x : y) - (dv.hz ? drag.sx : drag.sy);
+    C.guide = null;
+    if (!e.ctrlKey) {   // magnet: canvas centre and the other splits
+      const cand = [(dv.hz ? C.fmt.w : C.fmt.h) / 2, ...G.divs.filter(o => o.hz === dv.hz && !(o.node === n && o.i === dv.i)).map(o => o.at)];
+      const want = dv.at + delta; let best = null;
+      for (const c of cand) if (Math.abs(c - want) < thr && (!best || Math.abs(c - want) < Math.abs(best - want))) best = c;
+      if (best != null) { delta = best - dv.at; C.guide = { hz: dv.hz, at: best }; }
+    }
+    if (!drag.moved && Math.abs(delta) * v.s < 1) return;
+    if (!drag.moved) { drag.moved = true; pushHist(drag.before); }
+    const pair = drag.s0[dv.i] + drag.s0[dv.i + 1], minS = Math.min(pair / 2.2, (28 * cU()) / per);
+    const a = clamp(drag.s0[dv.i] + delta / per, minS, pair - minS);
+    n.s[dv.i] = a; n.s[dv.i + 1] = pair - a;
+    cv.style.cursor = dv.hz ? 'col-resize' : 'row-resize';
+  } else if (drag.kind === 'ppan') {
+    const cell = C.cells[drag.i], L = G.leaves[drag.i], ph = photoOf(cell); if (!ph || !L) return;
+    const p = place(ph, cell, L.r), dx = x - drag.sx, dy = y - drag.sy;
+    if (!drag.moved) { if (Math.hypot(dx, dy) * v.s < 3) return; drag.moved = true; pushHist(drag.before); }
+    cell.px = p.mx > 0.5 ? clamp(drag.px + dx / p.mx, -1, 1) : 0;
+    cell.py = p.my > 0.5 ? clamp(drag.py + dy / p.my, -1, 1) : 0;
+    cv.style.cursor = 'grabbing';
+  }
+  requestRender();
+}
+function cUp() {
+  const d = drag; drag = null; C.guide = null;
+  if (d && d.kind === 'pick') openPicker('collage', d.i);
+  requestRender(); if (d && d.moved) cRefresh();
+}
+function cWheel(e) {
+  const i = cellAtClient(e), cell = C.cells[i];
+  if (i < 0 || !photoOf(cell)) return;
+  if (C.sel !== i) { C.sel = i; cRefresh(); }
+  beginEdit(); setCellZoom(cell, cell.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+}
+
+// photo ghost drag (tray → cell, cell ⇄ cell)
+let ghostOn = false;
+function ghostDrag(e, src, onDrop, onClick) {
+  const gh = document.createElement('img'); gh.className = 'ghost'; gh.src = src;
+  const sx = e.clientX, sy = e.clientY; let started = false;
+  const move = ev => {
+    if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) { started = ghostOn = true; document.body.appendChild(gh); CT.style.display = 'none'; }
+    if (!started) return;
+    gh.style.left = ev.clientX - 37 + 'px'; gh.style.top = ev.clientY - 37 + 'px';
+    const t = cellAtClient(ev); if (t !== C.dropTarget) { C.dropTarget = t; requestRender(); }
+  };
+  const up = ev => {
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+    gh.remove(); const t = cellAtClient(ev); C.dropTarget = -1; ghostOn = false;
+    if (started) { if (t >= 0) onDrop(t); } else if (onClick) onClick();
+    requestRender();
+  };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+}
+
+// collage panels
+function renderTpls() {
+  const n = C.cells.length; $('#cnt').textContent = n;
+  const list = templates(n).map(t => ({ t, sc: tplScore(t.t) })).sort((a, b) => a.sc - b.sc)
+    .filter((x, i) => i < 16 || x.t.key === C.tplKey);
+  const box = $('#tpls'); box.innerHTML = '';
+  for (const { t } of list) {
+    const b = document.createElement('div'); b.className = 'tpl' + (t.key === C.tplKey ? ' on' : ''); b.title = 'Use this layout';
+    const k = 46 / Math.max(C.fmt.w, C.fmt.h), w = Math.max(8, Math.round(C.fmt.w * k)), h = Math.max(8, Math.round(C.fmt.h * k));
+    const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
+    const x = c.getContext('2d'); x.scale(2, 2);
+    x.fillStyle = '#2a3142'; x.fillRect(0, 0, w, h);
+    const G = cGeom(t.t, w, h, 2, 2);
+    x.fillStyle = t.key === C.tplKey ? '#8b7dff' : '#5d6680';
+    for (const L of G.leaves) { x.beginPath(); rrect(x, L.r.x, L.r.y, L.r.w, L.r.h, 1.5); x.fill(); }
+    b.appendChild(c);
+    b.addEventListener('click', () => { cPush(); useTemplate(t); cRefresh(true); });
+    box.appendChild(b);
+  }
+}
+function renderTray() {
+  $('#phCount').textContent = C.photos.length ? `· ${C.photos.length}` : '';
+  const tray = $('#tray');
+  tray.innerHTML = C.photos.map(p => `<div class="thumb" data-pid="${p.id}" title="${esc(p.name)} · ${p.w}×${p.h}"><img src="${p.src}" alt="">
+    ${C.cells.some(c => c.pid === p.id) ? `<span class="used">${icon('check')}</span>` : ''}<button class="x" title="Remove photo">${icon('x')}</button></div>`).join('')
+    + `<button class="tadd" id="trayAdd" title="Add photos">${icon('plus')}</button>`;
+  $('#trayAdd').addEventListener('click', () => openPicker('collage'));
+  $$('.thumb', tray).forEach(th => {
+    const pid = th.dataset.pid;
+    $('.x', th).addEventListener('click', e => { e.stopPropagation(); removePhoto(pid); });
+    th.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('.x')) return; e.preventDefault();
+      const ph = photoById(pid);
+      ghostDrag(e, ph.src, t => assignPhoto(t, pid), () => {
+        const t = C.sel >= 0 ? C.sel : C.cells.findIndex(c => !photoOf(c));
+        if (t >= 0) assignPhoto(t, pid); else toast('Select a cell first (or add a cell with +)');
+      });
+    });
+  });
+}
+function renderCellPanel() {
+  const sec = $('#cellSec'), cell = C.cells[C.sel], ph = photoOf(cell);
+  if (!cell) { sec.innerHTML = `<h3>Cell</h3><p class="note" style="margin:0">Click a cell to reframe its photo: drag to move it, wheel to zoom.</p>`; return; }
+  if (!ph) { sec.innerHTML = `<h3>Cell ${C.sel + 1}</h3><button class="btn" id="cAddHere">${icon('plus')}Add a photo here</button>`; $('#cAddHere').onclick = () => openPicker('collage', C.sel); return; }
+  const zmin = cell.fit === 'contain' ? 0.2 : 1;
+  sec.innerHTML = `<h3>Cell ${C.sel + 1}<span class="grow"></span><span class="ctx" style="color:var(--dim)">${ph.w}×${ph.h}</span></h3>
+    <div class="row"><label>Mode</label><div class="seg" id="cFit"><button data-v="cover" class="${cell.fit === 'cover' ? 'on' : ''}" title="Fill the whole cell (crops)">Fill</button><button data-v="contain" class="${cell.fit === 'contain' ? 'on' : ''}" title="Show the whole photo">Fit</button></div></div>
+    <div class="row"><label>Zoom</label><input type="range" id="cZoom" min="${zmin}" max="6" step="0.01" value="${cell.zoom}"><input class="num" id="cZoomN" type="number" value="${Math.round(cell.zoom * 100)}"></div>
+    <div class="btns"><button class="btn" id="cCenter">${icon('center')}Centre</button><button class="btn" id="cRepl">${icon('image')}Replace</button><button class="btn danger" id="cRem">${icon('x')}Remove</button></div>`;
+  $('#cFit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cPush(); cell.fit = b.dataset.v; cell.zoom = 1; cell.px = cell.py = 0; cRefresh(); });
+  const z = $('#cZoom'), zn = $('#cZoomN');
+  z.addEventListener('input', () => { beginEdit(); cell.zoom = +z.value; zn.value = Math.round(cell.zoom * 100); requestRender(); });
+  z.addEventListener('pointerup', () => z.blur());
+  zn.addEventListener('change', () => { beginEdit(); setCellZoom(cell, (+zn.value || 100) / 100); });
+  $('#cCenter').onclick = () => { cPush(); cell.px = cell.py = 0; cRefresh(); };
+  $('#cRepl').onclick = () => openPicker('collage', C.sel);
+  $('#cRem').onclick = () => clearCell(C.sel);
+}
+function syncCollageInputs() {
+  $('#fmtSel').innerHTML = fmtOptions(C.fmt.key);
+  $('#fmtW').value = C.fmt.w; $('#fmtH').value = C.fmt.h;
+  for (const [id, k] of [['cGap', 'gap'], ['cMar', 'margin'], ['cRad', 'radius']]) { $('#' + id).value = C[k]; $('#' + id + 'N').value = C[k]; }
+  $('#cBgSw').innerHTML = ['transparent', ...PALETTE].map(c => swHTML(c, C.bg)).join('');
+  $$('#cBgSw i').forEach(el => el.addEventListener('click', () => setCBg(el.dataset.c)));
+  $('#cBgHex').value = C.bg; $('#cBgPrev').style.background = C.bg === 'transparent' ? '#fff' : C.bg; $('#cBgPick').value = toHex(C.bg);
+}
+let tplSig = '';
+function cRefresh(full) {
+  const sig = C.cells.length + '|' + C.fmt.w + 'x' + C.fmt.h + '|' + C.tplKey + '|' + C.photos.length;
+  if (full || sig !== tplSig) { tplSig = sig; renderTpls(); syncCollageInputs(); }
+  renderTray(); renderCellPanel(); updUndo(); updInfo(); requestRender(); saveSettings();
+}
+function setCBg(c) { beginEdit(); C.bg = c; syncCollageInputs(); requestRender(); saveSettings(); }
+function setFmt(key, w, h) {
+  cPush(); C.fmt = { key, w: Math.round(clamp(w, 64, 12000)), h: Math.round(clamp(h, 64, 12000)) };
+  fit('collage'); cRefresh(true);
+}
+$('#fmtSel').addEventListener('change', e => { const f = ALL_FMT.find(f => f[0] === e.target.value); if (f) setFmt(f[0], f[2], f[3]); else setFmt('custom', C.fmt.w, C.fmt.h); });
+for (const id of ['fmtW', 'fmtH']) $('#' + id).addEventListener('change', () => setFmt('custom', +$('#fmtW').value || C.fmt.w, +$('#fmtH').value || C.fmt.h));
+$('#fmtRot').addEventListener('click', () => { const f = ALL_FMT.find(f => f[2] === C.fmt.h && f[3] === C.fmt.w); setFmt(f ? f[0] : 'custom', C.fmt.h, C.fmt.w); });
+for (const [id, k] of [['cGap', 'gap'], ['cMar', 'margin'], ['cRad', 'radius']]) {
+  const r = $('#' + id), n = $('#' + id + 'N');
+  r.addEventListener('input', () => { beginEdit(); C[k] = +r.value; n.value = r.value; requestRender(); saveSettings(); });
+  r.addEventListener('pointerup', () => r.blur());
+  n.addEventListener('input', () => { const v = parseFloat(n.value); if (!isFinite(v) || v < 0) return; beginEdit(); C[k] = v; r.value = v; requestRender(); saveSettings(); });
+}
+$('#cBgPick').addEventListener('input', e => { C.bg = e.target.value; $('#cBgPrev').style.background = C.bg; $('#cBgHex').value = C.bg; $$('#cBgSw i').forEach(el => el.classList.remove('on')); requestRender(); });
+$('#cBgPick').addEventListener('change', e => { beginEdit(); setCBg(e.target.value); addRecent(e.target.value); });
+$('#cBgHex').addEventListener('change', e => { const v = e.target.value.trim(); if (v === 'transparent') setCBg(v); else if (/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)) setCBg(toHex(v[0] === '#' ? v : '#' + v)); });
+$('#cntDec').addEventListener('click', () => setCount(C.cells.length - 1));
+$('#cntInc').addEventListener('click', () => setCount(C.cells.length + 1));
+
+// ════════════════════════════════════════════════════════════════════
+//  EXPORT
+// ════════════════════════════════════════════════════════════════════
+function capK(k, w, h) { return Math.max(0.05, Math.min(k, 16000 / Math.max(w, h), Math.sqrt(200e6 / (w * h)))); }
+function collageMaxK() {
+  const G = cGeom(); let k = 1;
+  G.leaves.forEach((L, i) => { const cell = C.cells[i], ph = photoOf(cell); if (ph) k = Math.max(k, ph.w / place(ph, cell, L.r).w); });
+  return capK(Math.min(k, 12000 / Math.max(C.fmt.w, C.fmt.h)), C.fmt.w, C.fmt.h);
+}
+const EX = { fmt: 'png', q: 1, scale: '1' };
+function scaleOpts() {
+  if (S.mode === 'annotate') return [['1', '1× native'], ['2', '2×'], ['3', '3×']];
+  return [['1', '1×'], ['2', '2×'], ['max', 'Max detail']];
+}
+const scaleK = sc => (sc === 'max' ? collageMaxK() : capK(+sc, ...docSize()));
+function openExport() {
+  commitEdit();
+  if (S.mode === 'annotate' && !S.doc) return toast('Open an image first');
+  EX.scale = S.mode === 'annotate' ? '1' : 'max';
+  $('#exTitle').innerHTML = `${icon('download')} Export ${S.mode === 'annotate' ? 'image' : 'collage'}`;
+  $('#exScale').innerHTML = scaleOpts().map(([v, l]) => `<button data-v="${v}" class="${v === EX.scale ? 'on' : ''}">${l}</button>`).join('');
+  $('#exName').value = S.mode === 'annotate' ? `${S.doc.name}-marked` : `collage-${C.fmt.key}`;
+  updExport(); $('#mExport').classList.add('open');
+}
+function updExport() {
+  $$('#exFmt button').forEach(b => b.classList.toggle('on', b.dataset.v === EX.fmt));
+  $$('#exScale button').forEach(b => b.classList.toggle('on', b.dataset.v === EX.scale));
+  $('#exQRow').style.display = EX.fmt === 'png' ? 'none' : '';
+  $('#exQ').value = EX.q; $('#exQN').value = Math.round(EX.q * 100);
+  const [w, h] = docSize(), k = scaleK(EX.scale);
+  $('#exDims').textContent = `${Math.round(w * k)} × ${Math.round(h * k)} px`;
+  const tp = (S.mode === 'collage' ? C.bg : S.doc.bg) === 'transparent';
+  $('#exNote').textContent = EX.fmt === 'png' ? `PNG is lossless — the best quality${tp ? ', and it keeps the transparent background' : ''}.`
+    : `${EX.fmt.toUpperCase()} at ${Math.round(EX.q * 100)}%${EX.q >= 1 ? ' (maximum)' : ''} — smaller file${tp ? '; transparency becomes white' : ''}.`
+    + (S.mode === 'collage' && EX.scale === 'max' ? ' Max detail keeps every photo at its full resolution.' : '');
+}
+$('#exFmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { EX.fmt = b.dataset.v; updExport(); } });
+$('#exScale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { EX.scale = b.dataset.v; updExport(); } });
+$('#exQ').addEventListener('input', e => { EX.q = +e.target.value; updExport(); });
+$('#exQN').addEventListener('change', e => { EX.q = clamp((+e.target.value || 100) / 100, 0.6, 1); updExport(); });
+function buildExport(k, opaque) {
+  const [w, h] = docSize(), W = Math.max(1, Math.round(w * k)), Hh = Math.max(1, Math.round(h * k));
+  const c = document.createElement('canvas'); c.width = W; c.height = Hh;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  if (opaque) { x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, Hh); }
+  x.setTransform(W / w, 0, 0, Hh / h, 0, 0);
+  if (S.mode === 'annotate') {
+    const d = S.doc;
+    if (d.bg !== 'transparent') { x.fillStyle = d.bg; x.fillRect(0, 0, w, h); }
+    if (d.img) x.drawImage(d.img, 0, 0, w, h);
+    for (const it of S.items) if (!it.hidden) drawItem(x, it, false);
+  } else renderCollageTo(x, true);
+  return c;
+}
+function doExport() {
+  const k = scaleK(EX.scale), c = buildExport(k, EX.fmt === 'jpeg');
+  const mime = 'image/' + EX.fmt, ext = EX.fmt === 'jpeg' ? '.jpg' : '.' + EX.fmt;
+  toast('Exporting…');
+  c.toBlob(b => {
+    if (!b) return toast('Export failed — try a smaller size');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = ($('#exName').value.trim() || 'markframe').replace(/[\\/:*?"<>|]+/g, '-') + ext;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $('#mExport').classList.remove('open');
+    toast(`Saved ${c.width} × ${c.height} ${EX.fmt.toUpperCase()} · ${(b.size / 1048576).toFixed(1)} MB`);
+  }, mime, EX.fmt === 'png' ? undefined : EX.q);
+}
+$('#exGo').addEventListener('click', doExport);
+$('#exCopy').addEventListener('click', async () => {
+  try {
+    const c = buildExport(scaleK(EX.scale), false);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    $('#mExport').classList.remove('open'); toast(`Copied ${c.width} × ${c.height} PNG — paste it anywhere`);
+  } catch { toast('The browser blocked the clipboard — use Download instead'); }
+});
+
+// collage → annotate
+$('#bToAnn').addEventListener('click', () => {
+  if (!C.cells.some(c => photoOf(c))) return toast('Add some photos first');
+  const k = capK(Math.min(collageMaxK(), 8000 / Math.max(C.fmt.w, C.fmt.h)), C.fmt.w, C.fmt.h);
+  const c = buildExport(k, false);
+  setDocImage(c, c.width, c.height, `collage-${C.fmt.key}`, { keep: true, bg: C.bg === 'transparent' ? 'transparent' : '#ffffff' });
+  setMode('annotate'); toast('Collage opened in Annotate — draw on it, then Export');
+});
+
+// ════════════════════════════════════════════════════════════════════
+//  NEW CANVAS, HELP, MODES, BOOT
+// ════════════════════════════════════════════════════════════════════
+let nwBg = '#ffffff';
+function openNew() {
+  $('#nwPreset').innerHTML = fmtOptions('fhd'); $('#nwW').value = 1920; $('#nwH').value = 1080;
+  $('#nwBg').innerHTML = ['#ffffff', '#0b0d12', '#000000', '#f3f4f6', 'transparent'].map(c => swHTML(c, nwBg)).join('');
+  $$('#nwBg i').forEach(el => el.addEventListener('click', () => { nwBg = el.dataset.c; $$('#nwBg i').forEach(x => x.classList.toggle('on', x === el)); }));
+  $('#mNew').classList.add('open');
+}
+$('#nwPreset').addEventListener('change', e => { const f = ALL_FMT.find(f => f[0] === e.target.value); if (f) { $('#nwW').value = f[2]; $('#nwH').value = f[3]; } });
+$('#nwGo').addEventListener('click', () => {
+  const w = Math.round(clamp(+$('#nwW').value || 1920, 16, 12000)), h = Math.round(clamp(+$('#nwH').value || 1080, 16, 12000));
+  $('#mNew').classList.remove('open'); setDocImage(null, w, h, 'canvas', { bg: nwBg });
+});
+const KEYS = [
+  ['Tools'], ['V', 'Select / move'], ['H · Space', 'Pan'], ['A', 'Arrow'], ['L', 'Line'], ['R', 'Rectangle'], ['E', 'Ellipse'], ['C', 'Circle'], ['T', 'Text'], ['B', 'Blur box'],
+  ['Editing'], ['Ctrl+C / Ctrl+V', 'Copy / paste annotations (also onto another image)'], ['Ctrl+X', 'Cut'], ['Ctrl+D · Alt+drag', 'Duplicate'],
+  ['Ctrl+Shift+C / V', 'Copy / paste style only'], ['Del · right click', 'Delete'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Ctrl+A', 'Select all'],
+  ['Arrows · Shift+Arrows', 'Nudge 1 / 10 px'], ['Ctrl+] / Ctrl+[', 'Forward / backward (Shift = front / back)'], ['Double click · Enter', 'Edit a text'],
+  ['While dragging'], ['Shift', 'Straight angles (15°), square / circle, keep ratio'], ['Alt', 'Draw / resize from the centre'], ['Ctrl', 'Ignore the magnet'],
+  ['View & files'], ['Wheel', 'Zoom (in collage: zoom the photo)'], ['0 · 1', 'Fit · 100%'], ['Ctrl+O', 'Open'], ['Ctrl+V', 'Paste a screenshot / image'], ['Ctrl+S', 'Export'],
+];
+$('#keys').innerHTML = KEYS.map(r => (r.length === 1 ? `<h4>${r[0]}</h4>` : `<kbd>${r[0]}</kbd><span>${r[1]}</span>`)).join('');
+$$('.modal').forEach(m => m.addEventListener('pointerdown', e => { if (e.target === m) m.classList.remove('open'); }));
+$$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('open')));
+
+function setMode(m) {
+  if (S.mode === m) return;
+  commitEdit(); closePop(); drag = null; S.mode = m; document.body.dataset.mode = m;
+  $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  CT.style.display = 'none';
+  requestAnimationFrame(() => { resize(); if (V[m].fitted) fit(m); });
+  if (m === 'annotate') { updCursor(); refreshAll(); } else { cv.style.cursor = 'default'; cRefresh(true); }
+  updHint(); updUndo(); updInfo();
+}
+$$('.tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+let toastT = 0;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+
+// header buttons
+$('#bOpen').innerHTML = `${icon('image')}Open`;
+$('#bNew').innerHTML = `${icon('file')}New`;
+$('#bAddPh').innerHTML = `${icon('plus')}Add photos`;
+$('#bToAnn').innerHTML = `${icon('brush')}Annotate it`;
+$('#bUndo').innerHTML = icon('undo'); $('#bRedo').innerHTML = icon('redo');
+$('#bZoomOut').innerHTML = icon('minus'); $('#bZoomIn').innerHTML = icon('plus'); $('#bFit').innerHTML = icon('fit');
+$('#bHelp').innerHTML = icon('help'); $('#bExport').innerHTML = `${icon('download')}Export`;
+$('#bClear').innerHTML = icon('trash'); $('#fmtRot').innerHTML = icon('rotate');
+$('#bOpen').addEventListener('click', () => openPicker('annotate'));
+$('#bNew').addEventListener('click', openNew);
+$('#bAddPh').addEventListener('click', () => openPicker('collage'));
+$('#bUndo').addEventListener('click', undo); $('#bRedo').addEventListener('click', redo);
+$('#bZoomOut').addEventListener('click', () => setZoom(vw().s / 1.25)); $('#bZoomIn').addEventListener('click', () => setZoom(vw().s * 1.25));
+$('#zoomLbl').addEventListener('click', () => setZoom(1)); $('#bFit').addEventListener('click', () => fit());
+$('#bHelp').addEventListener('click', () => $('#mHelp').classList.add('open'));
+$('#bExport').addEventListener('click', openExport);
+$('#bClear').addEventListener('click', () => { if (!S.items.length) return; pushHist(); S.items = []; S.sel = []; refreshAll(); toast('All annotations deleted — Ctrl+Z to undo'); });
+
+$('#empty').innerHTML = `<div class="ecard"><div class="big">${icon('image')}</div><h2>Drop an image here</h2>
+  <p>or paste a screenshot with <b>Ctrl+V</b>.<br>Everything stays on your computer.</p>
+  <div class="acts"><button class="btn primary" id="eOpen">${icon('image')}Open image</button><button class="btn" id="eNew">${icon('file')}Blank canvas</button></div></div>`;
+$('#eOpen').addEventListener('click', () => openPicker('annotate'));
+$('#eNew').addEventListener('click', openNew);
+
+// boot
+$('#bSnap').classList.toggle('on', S.snap);
+useTemplate(bestTemplate(4));
+new ResizeObserver(resize).observe(stage);
+setTool('select');
+refreshAll(); updHint(); resize();
+// test hook (harmless): lets automated checks drive the app
+window.__mf = { S, C, setDocImage, addPhotos, setMode, buildExport, cGeom, templates, setCount };
+})();
+</script>
+</body>
+</html>
