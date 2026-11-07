@@ -47,7 +47,7 @@ body[data-mode=collage] .only-a{display:none!important}
 
 /* ── layout ── */
 main{flex:1;display:flex;min-height:0}
-#tools{width:50px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:3px}
+#tools{overflow-y:auto;scrollbar-width:none;width:50px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:3px}
 .tool{width:36px;height:36px;border-radius:9px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;position:relative}
 .tool:hover{background:var(--panel2);color:var(--text)}
 .tool.on{background:var(--accSoft);color:#fff;box-shadow:inset 0 0 0 1px rgba(124,108,255,.6)}
@@ -77,6 +77,8 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:16px;margin:
 .seg button:hover{color:var(--text)}
 .seg button.on{background:var(--raise);color:#fff}
 .seg button svg.i{width:15px;height:15px}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:0 0 calc(20% - 1px);height:24px}
 select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);color:var(--text);border-radius:6px;padding:0 6px;min-width:0}
 .switch{width:34px;height:19px;border-radius:999px;border:0;background:var(--line2);position:relative;cursor:pointer;flex:none}
 .switch::after{content:'';position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#c9cfdb;transition:left .12s}
@@ -333,6 +335,8 @@ const ICONS = {
   hand: '<path d="M8 12.5V6a1.5 1.5 0 013 0v5M11 10.5V4.5a1.5 1.5 0 013 0v6M14 10.5V6a1.5 1.5 0 013 0v7.5a7 7 0 01-7 7h-.6a6 6 0 01-4.6-2.2L3.6 15a1.5 1.5 0 012.3-1.9L8 15"/>',
   arrow: '<path d="M5 19L19 5M10 5h9v9"/>',
   line: '<path d="M5 19L19 5"/>',
+  curve: '<path d="M4 19C5 9 12 5 20 5"/><circle cx="11.2" cy="9.6" r="1.6" fill="currentColor" stroke="none"/>',
+  zone: '<path d="M12 4.5l8.3 14.5H3.7z"/>',
   rect: '<rect x="3.5" y="6" width="17" height="12" rx="2"/>',
   ellipse: '<ellipse cx="12" cy="12" rx="9" ry="6"/>',
   circle: '<circle cx="12" cy="12" r="8"/>',
@@ -444,17 +448,24 @@ const FORMATS = [
 const ALL_FMT = FORMATS.flatMap(g => g[1]);
 const fmtOptions = sel => FORMATS.map(([g, list]) => `<optgroup label="${g}">${list.map(f => `<option value="${f[0]}"${f[0] === sel ? ' selected' : ''}>${f[1]}</option>`).join('')}</optgroup>`).join('') + `<option value="custom"${sel === 'custom' ? ' selected' : ''}>Custom size</option>`;
 
-const NAMES = { arrow: 'Arrow', line: 'Line', rect: 'Rectangle', blur: 'Blur box', ellipse: 'Ellipse', circle: 'Circle', text: 'Text' };
-const KIND_TYPE = { arrow: 'arrow', line: 'arrow', rect: 'rect', blur: 'rect', ellipse: 'ellipse', circle: 'ellipse', text: 'text' };
-const UNIT_KEYS = ['width', 'radius', 'blur', 'size', 'strokeW', 'pad'];
+const NAMES = { arrow: 'Arrow', line: 'Line', curve: 'Curve', rect: 'Rectangle', blur: 'Blur box', ellipse: 'Ellipse', circle: 'Circle', zone: 'Zone', text: 'Text' };
+const KIND_TYPE = { arrow: 'arrow', line: 'arrow', curve: 'arrow', rect: 'rect', blur: 'rect', ellipse: 'ellipse', circle: 'ellipse', zone: 'poly', text: 'text' };
+const UNIT_KEYS = ['width', 'radius', 'blur', 'size', 'strokeW', 'pad', 'feather', 'glow'];
+// extra style every line / arrow / curve has
+const LINE_X = { dashScale: 1, cap: 'round', taper: 'none', headWidth: 1, tailSize: 1, grad: false, color2: '#ffd12e', fadeA: 0, fadeB: 0, glow: 0 };
+// extra style every closed shape has (rect, ellipse, circle, blur box, zone)
+const SHAPE_X = { dashScale: 1, gtype: 'none', fill2: null, fillOpacity2: 0, gradAngle: 90, gradHold: 0, feather: 0, glow: 0 };
 const BASE_DEF = {
   color: '#ff1744',
-  arrow: { width: 5, dash: 'solid', head: 'tri', tail: 'none', headSize: 1, halo: true, opacity: 1 },
-  line: { width: 5, dash: 'solid', head: 'none', tail: 'none', headSize: 1, halo: true, opacity: 1 },
-  rect: { width: 4, dash: 'solid', radius: 6, fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1 },
-  blur: { width: 0, dash: 'solid', radius: 10, fill: '#ffffff', fillOpacity: 0, blur: 16, halo: false, opacity: 1 },
-  ellipse: { width: 4, dash: 'solid', fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1 },
-  circle: { width: 4, dash: 'solid', fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1 },
+  arrow: { width: 5, dash: 'solid', head: 'tri', tail: 'none', headSize: 1, halo: true, opacity: 1, ...LINE_X },
+  line: { width: 5, dash: 'solid', head: 'none', tail: 'none', headSize: 1, halo: true, opacity: 1, ...LINE_X },
+  curve: { width: 5, dash: 'solid', head: 'none', tail: 'none', headSize: 1, halo: true, opacity: 1, bend: 0.28, bt: 0.5, ...LINE_X },
+  rect: { width: 4, dash: 'solid', radius: 6, fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1, ...SHAPE_X },
+  blur: { width: 0, dash: 'solid', radius: 10, fill: '#ffffff', fillOpacity: 0, blur: 16, halo: false, opacity: 1, ...SHAPE_X },
+  ellipse: { width: 4, dash: 'solid', fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1, ...SHAPE_X },
+  circle: { width: 4, dash: 'solid', fill: '#ffffff', fillOpacity: 0, blur: 0, halo: true, opacity: 1, ...SHAPE_X },
+  // a zone is filled with the main colour; by default it fades to transparent
+  zone: { width: 0, dash: 'solid', radius: 0, fillOpacity: 0.7, blur: 0, halo: false, opacity: 1, ...SHAPE_X, gtype: 'linear', fillOpacity2: 0 },
   text: { font: 'Segoe UI', size: 36, weight: 800, italic: false, align: 'left', lineH: 1.2, strokeW: 6, stroke: '#0b0d12',
     bg: '#0b0d12', bgOpacity: 0, pad: 10, radius: 8, blur: 0, halo: false, opacity: 1 },
 };
@@ -466,7 +477,7 @@ if (stored.DEF) for (const k in DEF) {
 let recent = Array.isArray(stored.recent) ? stored.recent.slice(0, 10) : [];
 
 // ───────────────────────── state ─────────────────────────
-const S = { mode: 'annotate', tool: 'select', doc: null, items: [], sel: [], snap: stored.snap !== false, guides: [] };
+const S = { mode: 'annotate', tool: 'select', doc: null, items: [], sel: [], snap: stored.snap !== false, guides: [], draft: null, draftSnap: null };
 const C = { fmt: { key: 'ig-pt', w: 1080, h: 1350 }, layout: null, tplKey: '', cells: [], photos: [],
   gap: 10, margin: 10, radius: 0, bg: '#ffffff', sel: -1, hover: -1, hoverDiv: null, dropTarget: -1, guide: null };
 if (stored.collage) {
@@ -493,8 +504,8 @@ function setSnap(str) {
 function pushHist(snap = getSnap()) { const h = H[S.mode]; h.u.push(snap); if (h.u.length > 200) h.u.shift(); h.r.length = 0; updUndo(); }
 let lastEdit = 0;
 function beginEdit() { if (Date.now() - lastEdit > 700) pushHist(); lastEdit = Date.now(); }
-function undo() { commitEdit(); const h = H[S.mode]; if (!h.u.length) return; h.r.push(getSnap()); setSnap(h.u.pop()); lastEdit = 0; refreshMode(); }
-function redo() { commitEdit(); const h = H[S.mode]; if (!h.r.length) return; h.u.push(getSnap()); setSnap(h.r.pop()); lastEdit = 0; refreshMode(); }
+function undo() { commitEdit(); if (S.draft) finishDraft(); const h = H[S.mode]; if (!h.u.length) return; h.r.push(getSnap()); setSnap(h.u.pop()); lastEdit = 0; refreshMode(); }
+function redo() { commitEdit(); if (S.draft) finishDraft(); const h = H[S.mode]; if (!h.r.length) return; h.u.push(getSnap()); setSnap(h.r.pop()); lastEdit = 0; refreshMode(); }
 function updUndo() { $('#bUndo').disabled = !H[S.mode].u.length; $('#bRedo').disabled = !H[S.mode].r.length; }
 function refreshMode() { if (S.mode === 'annotate') refreshAll(); else cRefresh(true); updUndo(); }
 
@@ -566,7 +577,111 @@ function rrect(c, x, y, w, h, r) {
 const HALO = 'rgba(0,0,0,0.55)';
 const haloExtra = w => Math.max(2.6 * U(), w * 0.5);
 // round caps eat w/2 at each end of a dash, so the gaps are sized generously
-function setDash(c, dash, w) { c.setLineDash(dash === 'dash' ? [w * 2.4, w * 2.8] : dash === 'dot' ? [0.01, w * 2.3] : []); }
+function setDash(c, dash, w, k = 1) {
+  const d = dash === 'dash' ? [w * 2.4, w * 2.8] : dash === 'dot' ? [0.01, w * 2.3] : dash === 'dashdot' ? [w * 3, w * 2.4, 0.01, w * 2.4] : dash === 'long' ? [w * 5.5, w * 3] : [];
+  c.setLineDash(d.map(v => v * (k || 1)));
+}
+
+// ── colour helpers (hex → rgba strings, gradients with fading alpha)
+const rgbOf = h => { const x = toHex(h); return [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); };
+const rgbaS = (rgb, a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${Math.round(clamp(a, 0, 1) * 1000) / 1000})`;
+const mixRgb = (A, B, t) => A.map((v, i) => Math.round(v + (B[i] - v) * t));
+const smooth01 = t => t * t * (3 - 2 * t);
+// paint running tail → tip: optional 2-colour gradient + fading ends (fa / fb = share of the length that fades out)
+function linePaint(c, x1, y1, x2, y2, colA, colB, fa, fb, mul = 1) {
+  const A = rgbOf(colA), B = rgbOf(colB);
+  if (!fa && !fb && colA === colB) return rgbaS(A, mul);
+  if (fa + fb > 1) { const k = 1 / (fa + fb); fa *= k; fb *= k; }
+  const gr = c.createLinearGradient(x1, y1, x2, y2), N = 6;
+  const stop = (t, al) => gr.addColorStop(clamp(t, 0, 1), rgbaS(mixRgb(A, B, clamp(t, 0, 1)), al * mul));
+  if (fa > 0) for (let i = 0; i <= N; i++) stop(fa * i / N, smooth01(i / N)); else stop(0, 1);
+  if (fb > 0) for (let i = 0; i <= N; i++) stop(1 - fb + fb * i / N, 1 - smooth01(i / N)); else stop(1, 1);
+  return gr;
+}
+
+// ── polyline helpers (arrows, lines and curves are all drawn from a polyline)
+function polyLen(p) { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
+function pointAt(p, s) {   // point at arc distance s from the start
+  if (s <= 0) return p[0];
+  for (let i = 1; i < p.length; i++) {
+    const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    if (s <= l || i === p.length - 1) { const t = l ? Math.min(1, s / l) : 0; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]; }
+    s -= l;
+  }
+  return p[p.length - 1];
+}
+function subPoly(p, s0, s1) {   // the part of p between s0 from the start and s1 from the end
+  const L = polyLen(p), a = Math.max(0, s0), b = L - Math.max(0, s1);
+  if (b - a < 0.01) return [pointAt(p, a), pointAt(p, a + 0.01)];
+  const out = [pointAt(p, a)]; let acc = 0;
+  for (let i = 1; i < p.length; i++) { acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc > a && acc < b) out.push(p[i]); }
+  out.push(pointAt(p, b)); return out;
+}
+function resamplePoly(p, n) { const L = polyLen(p); return Array.from({ length: n }, (_, i) => pointAt(p, L * i / (n - 1))); }
+// control point of a curve: chord-relative (bt = position along the chord, bend = how far the middle bulges, as a share of the length)
+function curveCtl(a) {
+  const dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, bt = a.bt ?? 0.5, off = 2 * (a.bend || 0) * len;
+  return [a.x1 + bt * dx + nx * off, a.y1 + bt * dy + ny * off];
+}
+function arrowPath(a) {   // centre line, tail → tip
+  if (a.kind !== 'curve' || !a.bend) return [[a.x1, a.y1], [a.x2, a.y2]];
+  const [cx, cy] = curveCtl(a), len = Math.hypot(a.x2 - a.x1, a.y2 - a.y1), n = clamp(Math.round(len / (8 * U())), 16, 140), out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    out.push([u * u * a.x1 + 2 * u * t * cx + t * t * a.x2, u * u * a.y1 + 2 * u * t * cy + t * t * a.y2]);
+  }
+  return out;
+}
+// where the middle handle of a curve sits (the curve's point at t = ½)
+const curveMid = a => { const [cx, cy] = curveCtl(a); return [0.25 * a.x1 + 0.5 * cx + 0.25 * a.x2, 0.25 * a.y1 + 0.5 * cy + 0.25 * a.y2]; };
+function bendFromPoint(a, mx, my, s) {   // drag of the middle handle → bend + position
+  const dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const rx = mx - (a.x1 + a.x2) / 2, ry = my - (a.y1 + a.y2) / 2;
+  a.bend = clamp((rx * -uy + ry * ux) / len, -1.5, 1.5); a.bt = clamp(0.5 + 2 * (rx * ux + ry * uy) / len, 0.1, 0.9);
+  if (Math.abs(a.bend) * len * s < 5) { a.bend = 0; a.bt = 0.5; }   // magnet: straight again
+}
+const polyArea = p => { let A = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; A += p[i][0] * q[1] - q[0] * p[i][1]; } return A / 2; };
+function pointInPoly(pts, x, y) {
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+// closed polygon with optionally rounded corners
+function polyPath(c, pts, r) {
+  const n = pts.length; if (n < 2) return;
+  if (!(r > 0) || n < 3) { c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < n; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); return; }
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const m0 = mid(pts[n - 1], pts[0]); c.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], m = mid(p, b);
+    const ax = a[0] - p[0], ay = a[1] - p[1], bx = b[0] - p[0], by = b[1] - p[1], la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1;
+    const phi = Math.acos(clamp((ax * bx + ay * by) / (la * lb), -1, 1)), rmax = (Math.min(la, lb) / 2) * Math.tan(phi / 2);
+    c.arcTo(p[0], p[1], m[0], m[1], Math.max(0, Math.min(r, isFinite(rmax) ? rmax : r)));
+  }
+  c.closePath();
+}
+// outline of a line whose thickness changes along its length (taper: tip / tail / both ends)
+function taperPath(c, S, w, mode, round) {
+  const pts = resamplePoly(S, 40), n = pts.length, L = polyLen(pts) || 1;
+  const prof = t => mode === 'tip' ? 1 - 0.92 * t : mode === 'tail' ? 0.08 + 0.92 * t : Math.max(0.08, Math.sin(Math.PI * t));
+  const left = [], right = [], rad = [];
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    if (i) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const hw = w * prof(acc / L) / 2; rad.push(hw);
+    left.push([pts[i][0] - dy / l * hw, pts[i][1] + dx / l * hw]); right.push([pts[i][0] + dy / l * hw, pts[i][1] - dx / l * hw]);
+  }
+  const poly = [...left, ...right.reverse()];
+  c.beginPath(); c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath();
+  if (round) {   // round ends are part of the same path (same winding) so the fill stays one even layer
+    const acw = polyArea(poly) < 0;
+    for (const [pt, r] of [[pts[0], rad[0]], [pts[n - 1], rad[n - 1]]]) { c.moveTo(pt[0] + r, pt[1]); c.arc(pt[0], pt[1], r, 0, Math.PI * 2, acw); }
+  }
+}
 let _t1 = null, _t2 = null;
 // blur what is already painted under the current path (frosted glass). b = bbox in the current (doc) space
 function blurUnder(c, b, r, alpha) {
@@ -600,7 +715,17 @@ function textLayout(t) {
   return { lines, widths, lh, cw, ch, w: cw + 2 * t.pad, h: ch + 2 * t.pad };
 }
 function bbox(it) {
-  if (it.type === 'arrow') return { x: Math.min(it.x1, it.x2), y: Math.min(it.y1, it.y2), w: Math.abs(it.x2 - it.x1), h: Math.abs(it.y2 - it.y1) };
+  if (it.type === 'arrow') {
+    if (it.kind === 'curve' && it.bend) {
+      const P = arrowPath(it), xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+      return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
+    }
+    return { x: Math.min(it.x1, it.x2), y: Math.min(it.y1, it.y2), w: Math.abs(it.x2 - it.x1), h: Math.abs(it.y2 - it.y1) };
+  }
+  if (it.type === 'poly') {
+    const xs = it.pts.map(p => p[0]), ys = it.pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
+  }
   if (it.type === 'text') { const L = textLayout(it); return { x: it.x, y: it.y, w: L.w, h: L.h }; }
   return { x: it.x, y: it.y, w: it.w, h: it.h };
 }
@@ -611,10 +736,12 @@ function unionBox(list) {
 }
 function translate(it, o, dx, dy) {
   if (it.type === 'arrow') { it.x1 = o.x1 + dx; it.y1 = o.y1 + dy; it.x2 = o.x2 + dx; it.y2 = o.y2 + dy; }
+  else if (it.type === 'poly') it.pts = o.pts.map(([x, y]) => [x + dx, y + dy]);
   else { it.x = o.x + dx; it.y = o.y + dy; }
 }
 function scaleItem(it, sx, sy, su) {
   if (it.type === 'arrow') { it.x1 *= sx; it.x2 *= sx; it.y1 *= sy; it.y2 *= sy; }
+  else if (it.type === 'poly') it.pts = it.pts.map(([x, y]) => [x * sx, y * sy]);
   else { it.x *= sx; it.y *= sy; if (it.type !== 'text') { it.w *= sx; it.h *= sy; } }
   for (const k of UNIT_KEYS) if (k in it) it[k] *= su;
   return it;
@@ -642,48 +769,102 @@ function drawItem(c, it, editingThis) {
   else drawShape(c, it);
   c.restore();
 }
+// head / tail shapes. Each takes the head's size info d = { hl: length, hw: half-width, r: dot radius } and draws a path;
+// the return value says whether it has to be filled or stroked. trim = how much of the shaft the head replaces.
+const HEAD_TRIM = { tri: (d) => d.hl * 0.7, stealth: (d) => d.hl * 0.62, diamond: (d) => d.hl * 0.5, ring: (d, w) => d.r * 2 - w * 0.5 };
+function headPath(c, h) {
+  const { tx, ty, dx, dy, kind, d } = h, nx = -dy, ny = dx, { hl, hw, r } = d, bx = tx - dx * hl, by = ty - dy * hl;
+  const chev = (px, py, l, wd) => { c.moveTo(px - dx * l + nx * wd, py - dy * l + ny * wd); c.lineTo(px, py); c.lineTo(px - dx * l - nx * wd, py - dy * l - ny * wd); };
+  c.beginPath();
+  switch (kind) {
+    case 'tri': c.moveTo(tx, ty); c.lineTo(bx + nx * hw, by + ny * hw); c.lineTo(bx - nx * hw, by - ny * hw); c.closePath(); return 'fill';
+    case 'stealth': c.moveTo(tx, ty); c.lineTo(bx + nx * hw, by + ny * hw); c.lineTo(tx - dx * hl * 0.62, ty - dy * hl * 0.62); c.lineTo(bx - nx * hw, by - ny * hw); c.closePath(); return 'fill';
+    case 'open': chev(tx, ty, hl, hw); return 'stroke';
+    case 'open2': chev(tx, ty, hl * 0.8, hw * 0.85); chev(tx - dx * hl * 0.55, ty - dy * hl * 0.55, hl * 0.8, hw * 0.85); return 'stroke';
+    case 'diamond': {
+      const mx = tx - dx * hl / 2, my = ty - dy * hl / 2;
+      c.moveTo(tx, ty); c.lineTo(mx + nx * hw * 0.8, my + ny * hw * 0.8); c.lineTo(bx, by); c.lineTo(mx - nx * hw * 0.8, my - ny * hw * 0.8); c.closePath(); return 'fill';
+    }
+    case 'dot': c.arc(tx, ty, r, 0, Math.PI * 2); return 'fill';
+    case 'ring': c.arc(tx - dx * r, ty - dy * r, r, 0, Math.PI * 2); return 'stroke';
+    default: c.moveTo(tx + nx * hw, ty + ny * hw); c.lineTo(tx - nx * hw, ty - ny * hw); return 'stroke';   // bar
+  }
+}
 function drawArrow(c, a) {
-  const { x1, y1, x2, y2 } = a, w = a.width, len = Math.hypot(x2 - x1, y2 - y1);
-  if (len < 0.5 || w <= 0) return;
-  const ux = (x2 - x1) / len, uy = (y2 - y1) / len, hs = a.headSize ?? 1;
-  const both = a.head !== 'none' && a.tail !== 'none';
-  const hl = Math.min(len * (both ? 0.4 : 0.6), Math.max(12 * U(), w * 4) * hs), hw = Math.max(7 * U(), w * 2.3) * hs;
-  const trim = k => (k === 'tri' ? hl * 0.7 : 0);
-  const sx = x1 + ux * trim(a.tail), sy = y1 + uy * trim(a.tail), ex = x2 - ux * trim(a.head), ey = y2 - uy * trim(a.head);
-  const heads = [];
-  if (a.head !== 'none') heads.push([x2, y2, ux, uy, a.head]);
-  if (a.tail !== 'none') heads.push([x1, y1, -ux, -uy, a.tail]);
-  const headPath = (tx, ty, dx, dy, kind) => {
-    const nx = -dy, ny = dx, bx = tx - dx * hl, by = ty - dy * hl;
-    c.beginPath();
-    if (kind === 'tri') { c.moveTo(tx, ty); c.lineTo(bx + nx * hw, by + ny * hw); c.lineTo(bx - nx * hw, by - ny * hw); c.closePath(); return 'fill'; }
-    if (kind === 'open') { c.moveTo(bx + nx * hw, by + ny * hw); c.lineTo(tx, ty); c.lineTo(bx - nx * hw, by - ny * hw); return 'stroke'; }
-    if (kind === 'dot') { c.arc(tx, ty, Math.max(w * 1.3, hw * 0.62), 0, Math.PI * 2); return 'fill'; }
-    c.moveTo(tx + nx * hw, ty + ny * hw); c.lineTo(tx - nx * hw, ty - ny * hw); return 'stroke'; // bar
+  const w = a.width, P = arrowPath(a), L = polyLen(P);
+  if (L < 0.5 || w <= 0) return;
+  const hs = a.headSize ?? 1, both = a.head !== 'none' && a.tail !== 'none';
+  const dims = (kind, mult) => {
+    if (kind === 'none') return null;
+    const hl = Math.min(L * (both ? 0.4 : 0.6), Math.max(12 * U(), w * 4) * hs * mult), hw = Math.max(7 * U(), w * 2.3) * hs * mult * (a.headWidth ?? 1);
+    return { hl, hw, r: Math.max(w * 1.3, hw * 0.62) };
   };
-  const pass = (color, extra) => {
-    c.strokeStyle = color; c.fillStyle = color;
-    c.lineWidth = w + extra; setDash(c, a.dash, w); c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
-    for (const h of heads) {
-      if (headPath(...h) === 'fill') { c.fill(); if (extra) { c.lineWidth = extra; c.stroke(); } }
+  const tipD = dims(a.head, 1), tailD = dims(a.tail, a.tailSize ?? 1);
+  const trim = (kind, d) => (d && HEAD_TRIM[kind] ? HEAD_TRIM[kind](d, w) : 0);
+  const S = subPoly(P, trim(a.tail, tailD), trim(a.head, tipD));
+  const first = P[0], last = P[P.length - 1];
+  const dirFrom = (s, tip) => { const q = pointAt(P, s), dx = tip[0] - q[0], dy = tip[1] - q[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+  const colB = a.grad ? a.color2 : a.color, ends = [];
+  if (tipD) { const [dx, dy] = dirFrom(L - tipD.hl, last); ends.push({ tx: last[0], ty: last[1], dx, dy, kind: a.head, d: tipD, col: colB }); }
+  if (tailD) { const [dx, dy] = dirFrom(tailD.hl, first); ends.push({ tx: first[0], ty: first[1], dx, dy, kind: a.tail, d: tailD, col: a.color }); }
+  // only an end without a head can fade (the head itself stays solid)
+  const fa = tailD ? 0 : clamp(a.fadeA || 0, 0, 1), fb = tipD ? 0 : clamp(a.fadeB || 0, 0, 1);
+  const taper = a.taper && a.taper !== 'none', cap = a.dash === 'dot' ? 'round' : (a.cap === 'butt' || a.cap === 'square' ? a.cap : 'round');
+  const m = c.getTransform(), sc = Math.hypot(m.a, m.b);
+  const pass = (halo, extra) => {
+    const sty = linePaint(c, first[0], first[1], last[0], last[1], halo ? '#000000' : a.color, halo ? '#000000' : colB, fa, fb, halo ? 0.55 : 1);
+    c.strokeStyle = sty; c.fillStyle = sty;
+    if (!halo && a.glow > 0) { c.shadowColor = a.color; c.shadowBlur = a.glow * sc; }
+    if (taper) {
+      taperPath(c, S, w, a.taper, cap === 'round');
+      if (halo) { c.lineWidth = extra; c.stroke(); } else c.fill();
+    } else {
+      c.lineWidth = w + extra; c.lineCap = cap; setDash(c, a.dash, w, a.dashScale);
+      c.beginPath(); c.moveTo(S[0][0], S[0][1]); for (let i = 1; i < S.length; i++) c.lineTo(S[i][0], S[i][1]);
+      c.stroke(); c.setLineDash([]); c.lineCap = 'round';
+    }
+    for (const h of ends) {
+      const col = halo ? HALO : h.col; c.fillStyle = col; c.strokeStyle = col;
+      if (headPath(c, h) === 'fill') { c.fill(); if (extra) { c.lineWidth = extra; c.stroke(); } }
       else { c.lineWidth = w + extra; c.stroke(); }
     }
   };
-  if (a.halo) pass(HALO, haloExtra(w));
-  pass(a.color, 0);
+  if (a.halo) { c.save(); pass(true, haloExtra(w)); c.restore(); }
+  pass(false, 0);
 }
+const fillColor = s => (s.type === 'poly' ? s.color : s.fill);
+const fillVisible = s => (s.fillOpacity || 0) > 0.001 || ((s.gtype || 'none') !== 'none' && (s.fillOpacity2 || 0) > 0.001);
 function shapePath(c, s) {
   c.beginPath();
   if (s.type === 'rect') rrect(c, s.x, s.y, s.w, s.h, s.radius);
+  else if (s.type === 'poly') polyPath(c, s.pts, s.radius);
   else c.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.max(0.01, s.w / 2), Math.max(0.01, s.h / 2), 0, 0, Math.PI * 2);
 }
+// fill style of a closed shape: flat colour, or a linear / radial gradient that can fade to another colour or to transparent
+function fillPaint(c, s) {
+  const A = rgbOf(fillColor(s)), a0 = s.fillOpacity || 0, gt = s.gtype || 'none';
+  if (gt === 'none') return rgbaS(A, a0);
+  const B = rgbOf(s.fill2 || fillColor(s)), a1 = s.fillOpacity2 || 0, b = bbox(s), cx = b.x + b.w / 2, cy = b.y + b.h / 2, hold = clamp(s.gradHold || 0, 0, 0.95);
+  let gr;
+  if (gt === 'radial') { const R = Math.max(1, (s.type === 'ellipse' ? Math.max(b.w, b.h) : Math.hypot(b.w, b.h)) / 2); gr = c.createRadialGradient(cx, cy, 0, cx, cy, R); }
+  else {
+    const th = (s.gradAngle ?? 90) * Math.PI / 180, dx = Math.cos(th), dy = Math.sin(th), h = (Math.abs(b.w * dx) + Math.abs(b.h * dy)) / 2 || 1;
+    gr = c.createLinearGradient(cx - dx * h, cy - dy * h, cx + dx * h, cy + dy * h);
+  }
+  gr.addColorStop(0, rgbaS(A, a0));
+  const N = 8;
+  for (let i = 0; i <= N; i++) { const t = smooth01(i / N); gr.addColorStop(hold + (1 - hold) * i / N, rgbaS(mixRgb(A, B, t), a0 + (a1 - a0) * t)); }
+  return gr;
+}
 function drawShape(c, s) {
-  const op = s.opacity ?? 1;
-  if (s.blur > 0 && s.w > 1 && s.h > 1) { shapePath(c, s); blurUnder(c, s, s.blur, op); }
-  if (s.fillOpacity > 0) { shapePath(c, s); c.globalAlpha = op * s.fillOpacity; c.fillStyle = s.fill; c.fill(); c.globalAlpha = op; }
+  const op = s.opacity ?? 1, b = bbox(s), m = c.getTransform(), sc = Math.hypot(m.a, m.b);
+  if (s.blur > 0 && b.w > 1 && b.h > 1) { shapePath(c, s); blurUnder(c, b, s.blur, op); }
+  if (HAS_FILTER && s.feather > 0) c.filter = `blur(${s.feather * sc}px)`;   // soft edges
+  const glow = on => { if (on && s.glow > 0) { c.shadowColor = s.type === 'poly' || !(s.width > 0) ? fillColor(s) : s.color; c.shadowBlur = s.glow * sc; } else { c.shadowColor = 'transparent'; c.shadowBlur = 0; } };
+  if (fillVisible(s)) { shapePath(c, s); c.fillStyle = fillPaint(c, s); glow(true); c.fill(); glow(false); }
   if (s.width > 0) {
-    if (s.halo) { shapePath(c, s); c.strokeStyle = HALO; c.lineWidth = s.width + haloExtra(s.width); setDash(c, s.dash, s.width); c.stroke(); }
-    shapePath(c, s); c.strokeStyle = s.color; c.lineWidth = s.width; setDash(c, s.dash, s.width); c.stroke();
+    if (s.halo) { shapePath(c, s); c.strokeStyle = HALO; c.lineWidth = s.width + haloExtra(s.width); setDash(c, s.dash, s.width, s.dashScale); c.stroke(); }
+    shapePath(c, s); c.strokeStyle = s.color; c.lineWidth = s.width; setDash(c, s.dash, s.width, s.dashScale); glow(true); c.stroke(); glow(false);
     c.setLineDash([]);
   }
 }
@@ -732,11 +913,20 @@ function distSeg(px, py, x1, y1, x2, y2) {
   return Math.hypot(x1 + t * dx - px, y1 + t * dy - py);
 }
 function hitItem(it, x, y, tol) {
-  if (it.type === 'arrow') return distSeg(x, y, it.x1, it.y1, it.x2, it.y2) < Math.max(tol, it.width / 2 + tol * 0.6);
+  if (it.type === 'arrow') {
+    const P = arrowPath(it), lim = Math.max(tol, it.width / 2 + tol * 0.6);
+    for (let i = 1; i < P.length; i++) if (distSeg(x, y, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) < lim) return true;
+    return false;
+  }
   const b = bbox(it);
   if (it.type === 'text') return x >= b.x - tol && x <= b.x + b.w + tol && y >= b.y - tol && y <= b.y + b.h + tol;
-  const solid = it.fillOpacity > 0.02 || it.blur > 0 || it.width <= 0 || S.sel.includes(it.id);
+  const solid = fillVisible(it) || it.blur > 0 || it.width <= 0 || S.sel.includes(it.id);
   const e = tol + it.width / 2;
+  if (it.type === 'poly') {
+    if (solid && pointInPoly(it.pts, x, y)) return true;
+    for (let i = 0; i < it.pts.length; i++) { const p = it.pts[i], q = it.pts[(i + 1) % it.pts.length]; if (distSeg(x, y, p[0], p[1], q[0], q[1]) < e) return true; }
+    return false;
+  }
   if (it.type === 'rect') {
     const inO = x >= b.x - e && x <= b.x + b.w + e && y >= b.y - e && y <= b.y + b.h + e;
     if (!inO) return false;
@@ -754,7 +944,12 @@ function hitTest(x, y, tol) {
   return null;
 }
 function handlesOf(it) {
-  if (it.type === 'arrow') return [['p1', it.x1, it.y1], ['p2', it.x2, it.y2]];
+  if (it.type === 'arrow') {
+    const hs = [['p1', it.x1, it.y1], ['p2', it.x2, it.y2]];
+    if (it.kind === 'curve') { const [mx, my] = curveMid(it); hs.push(['pm', mx, my]); }
+    return hs;
+  }
+  if (it.type === 'poly') return it.pts.map((p, i) => ['v' + i, p[0], p[1]]);
   const b = bbox(it);
   if (it.type === 'text') return [['se', b.x + b.w, b.y + b.h]];
   const x0 = b.x, x1 = b.x + b.w / 2, x2 = b.x + b.w, y0 = b.y, y1 = b.y + b.h / 2, y2 = b.y + b.h;
@@ -762,10 +957,12 @@ function handlesOf(it) {
 }
 function hitHandle(it, x, y) {
   const t = 7 / vw().s;
-  for (const [n, hx, hy] of handlesOf(it)) if (Math.abs(x - hx) <= t && Math.abs(y - hy) <= t) return n;
+  const hs = handlesOf(it);
+  for (let i = hs.length - 1; i >= 0; i--) { const [n, hx, hy] = hs[i]; if (Math.abs(x - hx) <= t && Math.abs(y - hy) <= t) return n; }   // later handles (bend, last vertex) win
   return null;
 }
-const HCURSOR = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', p1: 'crosshair', p2: 'crosshair' };
+const HCURSOR = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', p1: 'crosshair', p2: 'crosshair', pm: 'crosshair' };
+const handleCursor = h => HCURSOR[h] || (h[0] === 'v' ? 'crosshair' : 'nwse-resize');
 function snapTargets(excl) {
   const d = S.doc;
   const xs = [{ v: 0, k: 'c' }, { v: d.w / 2, k: 'c' }, { v: d.w, k: 'c' }], ys = [{ v: 0, k: 'c' }, { v: d.h / 2, k: 'c' }, { v: d.h, k: 'c' }];
@@ -814,8 +1011,12 @@ function drawOverlay() {
   const v = vw(), sel = selItems(), ACC = '#8b7dff';
   const outline = (it, dashed, color = ACC) => {
     g.save(); g.strokeStyle = color; g.lineWidth = 1.25; g.setLineDash(dashed ? [5, 4] : []);
-    if (it.type === 'arrow') { const [a, b] = toScr(it.x1, it.y1), [c2, d2] = toScr(it.x2, it.y2); g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d2); g.stroke(); }
-    else { const bb = bbox(it), [x, y] = toScr(bb.x, bb.y); g.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(bb.w * v.s), Math.round(bb.h * v.s)); }
+    if (it.type === 'arrow') {
+      g.beginPath(); arrowPath(it).forEach(([px, py], i) => { const [sx, sy] = toScr(px, py); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.stroke();
+    } else if (it.type === 'poly') {
+      g.beginPath(); it.pts.forEach(([px, py], i) => { const [sx, sy] = toScr(px, py); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); });
+      if (!(S.draft && S.draft === it.id)) g.closePath(); g.stroke();
+    } else { const bb = bbox(it), [x, y] = toScr(bb.x, bb.y); g.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(bb.w * v.s), Math.round(bb.h * v.s)); }
     g.restore();
   };
   if (hoverId && !S.sel.includes(hoverId) && !drag) { const h = byId(hoverId); if (h) outline(h, false, 'rgba(139,125,255,.55)'); }
@@ -829,9 +1030,15 @@ function drawOverlay() {
     for (const [n, hx, hy] of handlesOf(one)) {
       const [x, y] = toScr(hx, hy);
       g.beginPath();
-      if (n === 'p1' || n === 'p2') g.arc(x, y, 5, 0, Math.PI * 2); else g.rect(Math.round(x) - 4.5, Math.round(y) - 4.5, 9, 9);
-      g.fillStyle = '#fff'; g.fill(); g.strokeStyle = ACC; g.lineWidth = 1.5; g.stroke();
+      if (n === 'p1' || n === 'p2' || n[0] === 'v') g.arc(x, y, 5, 0, Math.PI * 2);
+      else if (n === 'pm') g.arc(x, y, 4.5, 0, Math.PI * 2);
+      else g.rect(Math.round(x) - 4.5, Math.round(y) - 4.5, 9, 9);
+      g.fillStyle = n === 'pm' ? ACC : '#fff'; g.fill(); g.strokeStyle = n === 'pm' ? '#fff' : ACC; g.lineWidth = 1.5; g.stroke();
     }
+  }
+  if (S.draft) {   // zone being drawn: ring on the first point = click to close
+    const it = byId(S.draft);
+    if (it && it.pts.length > 3) { const [x, y] = toScr(it.pts[0][0], it.pts[0][1]); g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.strokeStyle = '#22d3ee'; g.lineWidth = 1.5; g.stroke(); }
   }
   if (S.guides.length && S.doc) {
     g.save(); g.lineWidth = 1; g.setLineDash([4, 3]);
@@ -883,10 +1090,15 @@ cv.addEventListener('pointerleave', () => { if (!drag && (hoverId || C.hover >= 
 function aDown(e) {
   if (!S.doc) { openPicker('annotate'); return; }
   const [x, y] = toDoc(e), tol = 7 / vw().s, t = S.tool;
+  if (S.draft) { draftClick(x, y, e); return; }
   if (t === 'select') {
     const one = singleSel();
     if (one && !one.locked) {
       const h = hitHandle(one, x, y);
+      if (h && one.type === 'poly' && h[0] === 'v' && e.altKey) {   // Alt+click a corner = remove it
+        if (one.pts.length > 3) { pushHist(); one.pts.splice(+h.slice(1), 1); refreshAll(); } else toast('A zone needs at least 3 points');
+        return;
+      }
       if (h) { drag = { kind: 'handle', id: one.id, h, sx: x, sy: y, orig: clone(one), before: getSnap(), moved: false }; return; }
     }
     const it = hitTest(x, y, tol);
@@ -914,7 +1126,8 @@ function aDown(e) {
   const useSnap = S.snap && !(e.ctrlKey || e.metaKey);
   const p = useSnap ? snapPt(x, y, snapTargets([]), 7 / vw().s) : { x, y };
   pushHist();
-  const it = (t === 'arrow' || t === 'line') ? newItem(t, { x1: p.x, y1: p.y, x2: p.x, y2: p.y }) : newItem(t, { x: p.x, y: p.y, w: 0, h: 0 });
+  const it = (t === 'arrow' || t === 'line' || t === 'curve') ? newItem(t, { x1: p.x, y1: p.y, x2: p.x, y2: p.y })
+    : t === 'zone' ? newItem(t, { pts: [[p.x, p.y], [p.x, p.y]] }) : newItem(t, { x: p.x, y: p.y, w: 0, h: 0 });
   S.items.push(it); S.sel = [it.id];
   drag = { kind: 'create', id: it.id, sx: p.x, sy: p.y, t, moved: false };
   refreshSel();
@@ -923,11 +1136,16 @@ function aMove(e) {
   if (!S.doc) return;
   const [x, y] = toDoc(e), v = vw(), thr = 7 / v.s, useSnap = S.snap && !(e.ctrlKey || e.metaKey);
   updInfo(x, y);
+  if (S.draft && !drag) {   // rubber band to the next corner
+    const it = byId(S.draft);
+    if (it) { const p = useSnap ? snapPt(x, y, snapTargets([it.id]), thr) : { x, y, lines: [] }; S.guides = p.lines; it.pts[it.pts.length - 1] = [p.x, p.y]; requestRender(); }
+    return;
+  }
   if (!drag) {
     if (S.tool !== 'select' || spaceDown) { if (hoverId) { hoverId = null; requestRender(); } return; }
     const one = singleSel(), h = one && !one.locked && hitHandle(one, x, y);
     const it = h ? null : hitTest(x, y, 7 / v.s);
-    cv.style.cursor = h ? HCURSOR[h] || 'nwse-resize' : it ? 'move' : 'default';
+    cv.style.cursor = h ? handleCursor(h) : it ? 'move' : 'default';
     const nid = it ? it.id : null;
     if (nid !== hoverId) { hoverId = nid; requestRender(); }
     return;
@@ -957,7 +1175,9 @@ function aMove(e) {
       drag.moved = true; if (drag.kind === 'handle') pushHist(drag.before);
     }
     const T = useSnap ? snapTargets([it.id]) : null;
-    if (it.type === 'arrow') {
+    if (it.type === 'arrow' && drag.kind === 'handle' && drag.h === 'pm') {
+      bendFromPoint(it, x, y, v.s);
+    } else if (it.type === 'arrow') {
       const end = drag.kind === 'create' ? 'p2' : drag.h;
       const [ax, ay] = end === 'p2' ? [it.x1, it.y1] : [it.x2, it.y2];
       let p = { x, y };
@@ -966,6 +1186,10 @@ function aMove(e) {
         p = { x: ax + Math.cos(ang) * len, y: ay + Math.sin(ang) * len };
       } else if (T) { p = snapPt(x, y, T, thr); S.guides = p.lines; }
       if (end === 'p2') { it.x2 = p.x; it.y2 = p.y; } else { it.x1 = p.x; it.y1 = p.y; }
+    } else if (it.type === 'poly') {
+      const p = T ? snapPt(x, y, T, thr) : { x, y, lines: [] }; S.guides = p.lines;
+      if (drag.kind === 'create') { const x0 = drag.sx, y0 = drag.sy; it.pts = [[(x0 + p.x) / 2, y0], [p.x, p.y], [x0, p.y]]; }   // drag = triangle
+      else it.pts[+drag.h.slice(1)] = [p.x, p.y];
     } else if (it.type === 'text') {
       const o = drag.orig, ob = bbox(o), f = clamp(Math.max((x - ob.x) / ob.w, (y - ob.y) / ob.h), 0.08, 40);
       for (const k of ['size', 'pad', 'strokeW', 'radius', 'blur']) it[k] = o[k] * f;
@@ -989,6 +1213,29 @@ function aMove(e) {
     if (next.join() !== S.sel.join()) { S.sel = next; refreshSel(); }
   }
   requestRender(); syncEditor();
+}
+// free polygon (zone): every click adds a corner, the last point of pts is the live one that follows the mouse
+function draftClick(x, y, e) {
+  const it = byId(S.draft); if (!it) { S.draft = null; return; }
+  const s = vw().s, pts = it.pts, fixed = pts.length - 1;
+  const p = S.snap && !(e.ctrlKey || e.metaKey) ? snapPt(x, y, snapTargets([it.id]), 7 / s) : { x, y };
+  const last = pts[fixed - 1], first = pts[0];
+  if (fixed >= 3 && Math.hypot(p.x - first[0], p.y - first[1]) * s < 9) { finishDraft(); return; }   // back on the first point = close
+  if (Math.hypot(p.x - last[0], p.y - last[1]) * s < 5) { finishDraft(); return; }                    // same spot twice (double-click) = done
+  pts[fixed] = [p.x, p.y]; pts.push([p.x, p.y]); requestRender();
+}
+function finishDraft() {
+  if (!S.draft) return;
+  const it = byId(S.draft); S.draft = null; S.guides = [];
+  if (it) {
+    it.pts.pop();
+    if (it.pts.length < 3) {   // not a shape: drop it and its undo step
+      S.items = S.items.filter(x => x !== it); S.sel = S.sel.filter(i => i !== it.id);
+      if (H.annotate.u[H.annotate.u.length - 1] === S.draftSnap) { H.annotate.u.pop(); updUndo(); }
+      toast('A zone needs at least 3 corners');
+    }
+  }
+  S.draftSnap = null; refreshAll();
 }
 function resizeBox(it, o, h, p, keepRatio, fromCenter) {
   let L = o.x, R = o.x + o.w, T = o.y, B = o.y + o.h;
@@ -1017,6 +1264,9 @@ function aUp() {
     if (it) {
       const tooShort = it.type === 'arrow' && Math.hypot(it.x2 - it.x1, it.y2 - it.y1) * vw().s < 4;
       if (tooShort) { S.items = S.items.filter(x => x !== it); S.sel = []; H.annotate.u.pop(); updUndo(); }
+      else if (it.type === 'poly') {
+        if (!d.moved) { S.draft = it.id; S.draftSnap = H.annotate.u[H.annotate.u.length - 1]; toast('Click the corners · click the first point, double-click or Enter to close', 4500); }   // a plain click starts a free polygon
+      }
       else if (!d.moved && it.type !== 'arrow') {   // click = default size
         const u = U(), [w, h] = d.t === 'rect' ? [220, 140] : d.t === 'blur' ? [260, 90] : d.t === 'ellipse' ? [220, 140] : [160, 160];
         it.w = w * u; it.h = h * u; it.x = d.sx - it.w / 2; it.y = d.sy - it.h / 2;
@@ -1027,8 +1277,18 @@ function aUp() {
 }
 cv.addEventListener('dblclick', e => {
   if (S.mode !== 'annotate' || !S.doc) return;
+  if (S.draft) return;
   const [x, y] = toDoc(e), it = hitTest(x, y, 7 / vw().s);
   if (it && it.type === 'text') { S.sel = [it.id]; refreshSel(); openEditor(it, false); }
+  else if (it && it.type === 'poly' && S.tool === 'select') {   // double-click an edge = add a corner there
+    let best = null;
+    it.pts.forEach((p, i) => {
+      const q = it.pts[(i + 1) % it.pts.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx * dx + dy * dy;
+      const t = L2 ? clamp(((x - p[0]) * dx + (y - p[1]) * dy) / L2, 0, 1) : 0, px = p[0] + t * dx, py = p[1] + t * dy, d = Math.hypot(px - x, py - y);
+      if (!best || d < best.d) best = { d, i, px, py };
+    });
+    if (best && best.d * vw().s < 12) { pushHist(); it.pts.splice(best.i + 1, 0, [best.px, best.py]); S.sel = [it.id]; refreshAll(); }
+  }
 });
 cv.addEventListener('contextmenu', e => {
   e.preventDefault();
@@ -1118,7 +1378,7 @@ function align(how) {
   }
   refreshAll();
 }
-const GEOM_KEYS = ['id', 'type', 'kind', 'n', 'name', 'x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'text', 'hidden', 'locked'];
+const GEOM_KEYS = ['id', 'type', 'kind', 'n', 'name', 'x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'pts', 'bt', 'text', 'hidden', 'locked'];
 let styleClip = null;
 function copyStyle() {
   const it = singleSel() || selItems()[0]; if (!it) return;
@@ -1155,10 +1415,28 @@ function pasteItems(data) {
 // ───────────────────────── panel (properties) ─────────────────────────
 const CTL = {
   width: { label: 'Thickness', kind: 'range', min: 0, max: 40, step: 0.5 },
-  dash: { label: 'Line', kind: 'seg', opts: [['solid', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h18"/></svg>', 'Solid'], ['dash', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h5M10.5 12h5M18 12h3"/></svg>', 'Dashed'], ['dot', '<svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M4 12h.01M9.3 12h.01M14.6 12h.01M20 12h.01"/></svg>', 'Dotted']] },
-  head: { label: 'Tip', kind: 'seg', opts: null },
-  tail: { label: 'Tail', kind: 'seg', opts: null },
-  headSize: { label: 'Tip size', kind: 'range', min: 0.3, max: 4, step: 0.05 },
+  dash: { label: 'Line', kind: 'seg', opts: [['solid', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h18"/></svg>', 'Solid'], ['dash', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h5M10.5 12h5M18 12h3"/></svg>', 'Dashed'], ['dot', '<svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M4 12h.01M9.3 12h.01M14.6 12h.01M20 12h.01"/></svg>', 'Dotted'],
+    ['dashdot', '<svg class="i" viewBox="0 0 24 24"><path d="M2.5 12h6M11.5 12h.01M14.5 12h7" style="stroke-width:2.2"/></svg>', 'Dash-dot'], ['long', '<svg class="i" viewBox="0 0 24 24"><path d="M2.5 12h9M14.5 12h7"/></svg>', 'Long dash']] },
+  dashScale: { label: 'Dash length', kind: 'range', min: 0.3, max: 3, step: 0.05, show: () => getVal('dash') !== 'solid' },
+  cap: { label: 'Line ends', kind: 'seg', opts: [['round', 'Round', 'Rounded ends'], ['butt', 'Flat', 'Flat ends'], ['square', 'Square', 'Square ends']] },
+  taper: { label: 'Taper', kind: 'seg', opts: [['none', 'Off', 'Same thickness all along'], ['tip', 'Tip', 'Thins out towards the tip'], ['tail', 'Tail', 'Thins out towards the tail'], ['both', 'Both', 'Thin at both ends, thick in the middle']] },
+  bend: { label: 'Bend', kind: 'range', min: -1.5, max: 1.5, step: 0.01, pct: true, show: k => k === 'curve' },
+  head: { label: 'Tip', kind: 'seg', wrap: true, opts: null },
+  tail: { label: 'Tail', kind: 'seg', wrap: true, opts: null },
+  headSize: { label: 'Tip size', kind: 'range', min: 0.3, max: 4, step: 0.05, show: () => getVal('head') !== 'none' || getVal('tail') !== 'none' },
+  headWidth: { label: 'Tip width', kind: 'range', min: 0.3, max: 3, step: 0.05, show: () => getVal('head') !== 'none' || getVal('tail') !== 'none' },
+  tailSize: { label: 'Tail size', kind: 'range', min: 0.3, max: 4, step: 0.05, show: () => getVal('tail') !== 'none' },
+  grad: { label: 'Colour fade', kind: 'toggle' },
+  color2: { label: 'End colour', kind: 'color', show: () => !!getVal('grad') },
+  fadeA: { label: 'Fade tail', kind: 'range', min: 0, max: 1, step: 0.01, pct: true, show: () => getVal('tail') === 'none' },
+  fadeB: { label: 'Fade tip', kind: 'range', min: 0, max: 1, step: 0.01, pct: true, show: () => getVal('head') === 'none' },
+  glow: { label: 'Glow', kind: 'range', min: 0, max: 60, step: 0.5 },
+  feather: { label: 'Soft edge', kind: 'range', min: 0, max: 80, step: 0.5 },
+  gtype: { label: 'Gradient', kind: 'seg', opts: [['none', 'Off', 'Flat fill'], ['linear', 'Linear', 'Straight gradient'], ['radial', 'Radial', 'From the centre outwards']] },
+  fill2: { label: 'End colour', kind: 'color', show: () => getVal('gtype') !== 'none' },
+  fillOpacity2: { label: 'End fill', kind: 'range', min: 0, max: 1, step: 0.01, pct: true, show: () => getVal('gtype') !== 'none' },
+  gradAngle: { label: 'Angle', kind: 'range', min: 0, max: 360, step: 1, show: () => getVal('gtype') === 'linear' },
+  gradHold: { label: 'Hold', kind: 'range', min: 0, max: 0.9, step: 0.01, pct: true, show: () => getVal('gtype') !== 'none' },
   halo: { label: 'Dark edge', kind: 'toggle' },
   opacity: { label: 'Opacity', kind: 'range', min: 0.05, max: 1, step: 0.01, pct: true },
   radius: { label: 'Corners', kind: 'range', min: 0, max: 200, step: 1 },
@@ -1177,16 +1455,31 @@ const CTL = {
   bgOpacity: { label: 'Box', kind: 'range', min: 0, max: 1, step: 0.01, pct: true },
   pad: { label: 'Padding', kind: 'range', min: 0, max: 120, step: 0.5 },
 };
-const HEADS = [['none', '<svg class="i" viewBox="0 0 24 24"><path d="M4 12h16"/></svg>', 'None'], ['tri', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h11"/><path d="M13 7l8 5-8 5z" fill="currentColor"/></svg>', 'Filled'], ['open', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h17M14 7l6 5-6 5"/></svg>', 'Open'], ['dot', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h13"/><circle cx="17.5" cy="12" r="3.2" fill="currentColor"/></svg>', 'Dot'], ['bar', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h17M20 6v12"/></svg>', 'Bar']];
+const HEADS = [['none', '<svg class="i" viewBox="0 0 24 24"><path d="M4 12h16"/></svg>', 'None'],
+  ['tri', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h11"/><path d="M13 7l8 5-8 5z" fill="currentColor"/></svg>', 'Filled triangle'],
+  ['stealth', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h10"/><path d="M21 12l-9 5 2.5-5L12 7z" fill="currentColor"/></svg>', 'Pointed (notched)'],
+  ['open', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h17M14 7l6 5-6 5"/></svg>', 'Open'],
+  ['open2', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h15M10 7l5 5-5 5M15 7l5 5-5 5"/></svg>', 'Double open'],
+  ['diamond', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h7"/><path d="M21 12l-5 4.5-5-4.5 5-4.5z" fill="currentColor"/></svg>', 'Diamond'],
+  ['dot', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h13"/><circle cx="17.5" cy="12" r="3.2" fill="currentColor"/></svg>', 'Dot'],
+  ['ring', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h10"/><circle cx="17" cy="12" r="3.6"/></svg>', 'Ring'],
+  ['bar', '<svg class="i" viewBox="0 0 24 24"><path d="M3 12h17M20 6v12"/></svg>', 'Bar']];
 CTL.head.opts = HEADS;
 CTL.tail.opts = HEADS.map(([v, s, t]) => [v, s.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" style="transform:scaleX(-1)"'), t]);
 const GROUPS = {
-  arrow: [['Stroke', ['width', 'dash']], ['Arrow heads', ['head', 'tail', 'headSize']], ['Effects', ['halo', 'opacity']]],
-  rect: [['Stroke', ['width', 'dash', 'radius']], ['Fill & blur', ['fill', 'fillOpacity', 'blur']], ['Effects', ['halo', 'opacity']]],
-  ellipse: [['Stroke', ['width', 'dash']], ['Fill & blur', ['fill', 'fillOpacity', 'blur']], ['Effects', ['halo', 'opacity']]],
+  arrow: [['Stroke', ['width', 'bend', 'dash', 'dashScale', 'cap', 'taper']], ['Arrow heads', ['head', 'tail', 'headSize', 'headWidth', 'tailSize']],
+    ['Colour & fade', ['grad', 'color2', 'fadeA', 'fadeB']], ['Effects', ['glow', 'halo', 'opacity']]],
+  rect: [['Stroke', ['width', 'dash', 'dashScale', 'radius']], ['Fill', ['fill', 'fillOpacity', 'gtype', 'fill2', 'fillOpacity2', 'gradAngle', 'gradHold']],
+    ['Soft & blur', ['blur', 'feather']], ['Effects', ['glow', 'halo', 'opacity']]],
+  ellipse: [['Stroke', ['width', 'dash', 'dashScale']], ['Fill', ['fill', 'fillOpacity', 'gtype', 'fill2', 'fillOpacity2', 'gradAngle', 'gradHold']],
+    ['Soft & blur', ['blur', 'feather']], ['Effects', ['glow', 'halo', 'opacity']]],
+  poly: [['Fill  (main colour)', ['fillOpacity', 'gtype', 'fill2', 'fillOpacity2', 'gradAngle', 'gradHold']], ['Outline', ['width', 'dash', 'dashScale', 'radius']],
+    ['Soft & blur', ['blur', 'feather']], ['Effects', ['glow', 'halo', 'opacity']]],
   text: [['Font', ['font', 'size', 'weight', 'italic', 'align', 'lineH']], ['Outline', ['strokeW', 'stroke']], ['Background box', ['bg', 'bgOpacity', 'blur', 'pad', 'radius']], ['Effects', ['halo', 'opacity']]],
 };
-const TOOL_KIND = { arrow: 'arrow', line: 'line', rect: 'rect', ellipse: 'ellipse', circle: 'circle', text: 'text', blur: 'blur' };
+const TOOL_KIND = { arrow: 'arrow', line: 'line', curve: 'curve', rect: 'rect', ellipse: 'ellipse', circle: 'circle', zone: 'zone', text: 'text', blur: 'blur' };
+const LABELS = { zone: { fillOpacity: 'Start fill', radius: 'Corners' } };
+const REBUILD = new Set(['dash', 'head', 'tail', 'grad', 'gtype']);   // changing these shows / hides other controls
 function panelCtx() {
   const items = selItems();
   if (items.length) return { items, kind: items[0].kind, title: items.length > 1 ? `${items.length} selected` : labelOf(items[0]) };
@@ -1202,13 +1495,15 @@ function getVal(k) {
 const swHTML = (c, cur) => `<i data-c="${c}" title="${c}" class="${c === 'transparent' ? 'tp' : ''}${String(cur).toLowerCase() === c.toLowerCase() ? ' on' : ''}" style="${c === 'transparent' ? '' : `background:${c}`}"></i>`;
 const toHex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? '#' + [...c.slice(1)].map(x => x + x).join('') : '#ffffff');
 const curColor = () => (PCTX && PCTX.items[0] ? PCTX.items[0].color : DEF.color);
+// colour controls: an empty "end colour" means "same as the fill"
+const colorVal = k => getVal(k) || (KIND_TYPE[PCTX.kind] === 'poly' ? curColor() : getVal('fill') || curColor());
 function ctrlHTML(k) {
-  const c = CTL[k], v = getVal(k), lab = k === 'halo' && PCTX.kind === 'text' ? 'Shadow' : c.label;
+  const c = CTL[k], v = c.kind === 'color' ? colorVal(k) : getVal(k), lab = (LABELS[PCTX.kind] && LABELS[PCTX.kind][k]) || (k === 'halo' && PCTX.kind === 'text' ? 'Shadow' : c.label);
   if (c.kind === 'range') {
     const shown = c.pct ? Math.round(v * 100) : r1(v);
     return `<div class="row"><label>${lab}</label><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${v}"><input class="num" type="number" data-n="${k}" value="${shown}" step="${c.pct ? 1 : c.step}"></div>`;
   }
-  if (c.kind === 'seg') return `<div class="row"><label>${lab}</label><div class="seg" data-k="${k}">${c.opts.map(([ov, txt, tip]) => `<button data-v="${ov}" title="${tip}" class="${String(ov) === String(v) ? 'on' : ''}">${txt}</button>`).join('')}</div></div>`;
+  if (c.kind === 'seg') return `<div class="row"><label>${lab}</label><div class="seg${c.wrap ? ' wrap' : ''}" data-k="${k}">${c.opts.map(([ov, txt, tip]) => `<button data-v="${ov}" title="${tip}" class="${String(ov) === String(v) ? 'on' : ''}">${txt}</button>`).join('')}</div></div>`;
   if (c.kind === 'toggle') return `<div class="row"><label>${lab}</label><button class="switch${v ? ' on' : ''}" data-k="${k}"></button></div>`;
   if (c.kind === 'color') return `<div class="row"><label>${lab}</label><button class="chip" data-k="${k}" style="--c:${v}"></button><span class="hexl">${v}</span></div>`;
   if (c.kind === 'select') return `<div class="row"><label>${lab}</label><select data-k="${k}">${FONTS.map(f => `<option${f[0] === v ? ' selected' : ''} style="font-family:${f[1].replace(/"/g, "'")}">${f[0]}</option>`).join('')}</select></div>`;
@@ -1230,7 +1525,7 @@ function buildPanel() {
   const t = PCTX.kind ? KIND_TYPE[PCTX.kind] : null, n = PCTX.items.length;
   let h = `<div class="sec"><h3>Colour<span class="grow"></span><span class="ctx">${esc(PCTX.title)}</span></h3>${colorSecHTML()}</div>`;
   if (!t) h += `<div class="sec"><p class="note" style="margin:0">Pick a tool on the left to draw, or click an annotation to edit it. The colour above is used by the next annotation.<br><br>Tip: <b>Ctrl+C / Ctrl+V</b> copies annotations — paste them on another image too.</p></div>`;
-  else for (const [title, keys] of GROUPS[t]) h += `<div class="sec"><h3>${title}</h3>${keys.map(ctrlHTML).join('')}</div>`;
+  else for (const [title, keys] of GROUPS[t]) h += `<div class="sec"><h3>${title}</h3>${keys.filter(k => !CTL[k].show || CTL[k].show(PCTX.kind)).map(ctrlHTML).join('')}</div>`;
   if (n) h += `<div class="sec"><h3>Arrange<span class="grow"></span><span class="ctx" style="color:var(--dim)">${n > 1 ? 'to selection' : 'to canvas'}</span></h3>
     <div class="btns">${['aL', 'aC', 'aR', 'aT', 'aM', 'aB'].map(a => `<button class="btn" data-al="${a}" title="${{ aL: 'Align left', aC: 'Centre horizontally', aR: 'Align right', aT: 'Align top', aM: 'Centre vertically', aB: 'Align bottom' }[a]}">${icon(a)}</button>`).join('')}</div>
     <div class="btns">
@@ -1263,9 +1558,10 @@ function bindPanel(P) {
   $$('.seg[data-k]', P).forEach(sg => sg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const k = sg.dataset.k;
     $$('button', sg).forEach(x => x.classList.toggle('on', x === b)); setProp(k, CTL[k].num ? +b.dataset.v : b.dataset.v);
+    if (REBUILD.has(k)) buildPanel();
   }));
-  $$('.switch[data-k]', P).forEach(sw => sw.addEventListener('click', () => { const on = !sw.classList.contains('on'); sw.classList.toggle('on', on); setProp(sw.dataset.k, on); }));
-  $$('.chip[data-k]', P).forEach(ch => ch.addEventListener('click', () => colorPop(ch, getVal(ch.dataset.k), c => { setProp(ch.dataset.k, c); ch.style.setProperty('--c', c); ch.nextElementSibling.textContent = c; })));
+  $$('.switch[data-k]', P).forEach(sw => sw.addEventListener('click', () => { const on = !sw.classList.contains('on'); sw.classList.toggle('on', on); setProp(sw.dataset.k, on); if (REBUILD.has(sw.dataset.k)) buildPanel(); }));
+  $$('.chip[data-k]', P).forEach(ch => ch.addEventListener('click', () => colorPop(ch, colorVal(ch.dataset.k), c => { setProp(ch.dataset.k, c); ch.style.setProperty('--c', c); ch.nextElementSibling.textContent = c; })));
   $$('select[data-k]', P).forEach(s => s.addEventListener('change', () => setProp(s.dataset.k, s.value)));
   $$('[data-al]', P).forEach(b => b.addEventListener('click', () => align(b.dataset.al)));
   $$('[data-act]', P).forEach(b => b.addEventListener('click', e => {
@@ -1336,6 +1632,7 @@ function renderLayers() {
     <span class="nm" title="${esc(labelOf(it))}">${esc(labelOf(it))}</span>
     <button class="mini${it.locked ? ' act' : ''}" data-l="lock" title="${it.locked ? 'Unlock' : 'Lock (can\'t be clicked on the canvas)'}">${icon(it.locked ? 'lock' : 'unlock')}</button>
     <button class="mini${it.hidden ? ' act' : ''}" data-l="eye" title="${it.hidden ? 'Show' : 'Hide'}">${icon(it.hidden ? 'eyeoff' : 'eye')}</button>
+    <button class="mini" data-l="dup" title="Duplicate (placed right above, slightly offset)">${icon('dup')}</button>
     <button class="mini" data-l="del" title="Delete">${icon('trash')}</button></div>`).join('');
 }
 let lastLayerClick = null;
@@ -1345,6 +1642,11 @@ LAYERS.addEventListener('click', e => {
   const b = e.target.closest('[data-l]');
   if (b) {
     pushHist();
+    if (b.dataset.l === 'dup') {
+      if (editing) commitEdit();
+      const c = { ...clone(it), id: uid(), n: nextN(it.kind) }; delete c.hidden; delete c.locked; translate(c, clone(c), 18 * U(), 18 * U());
+      S.items.splice(S.items.indexOf(it) + 1, 0, c); S.sel = [c.id]; refreshAll(); return;
+    }
     if (b.dataset.l === 'del') { if (editing && editing.id === it.id) commitEdit(); S.items = S.items.filter(i => i !== it); S.sel = S.sel.filter(i => i !== it.id); }
     else if (b.dataset.l === 'eye') { it.hidden = !it.hidden; if (it.hidden) S.sel = S.sel.filter(i => i !== it.id); }
     else it.locked = !it.locked;
@@ -1399,13 +1701,15 @@ LAYERS.addEventListener('drop', e => {
 LAYERS.addEventListener('dragend', () => { dragLayer = null; $$('.layer', LAYERS).forEach(r => r.classList.remove('dropA', 'dropB')); });
 
 // ───────────────────────── tools ─────────────────────────
-const TOOLS = [['select', 'V', 'Select & move'], ['hand', 'H', 'Pan (or hold Space)'], null, ['arrow', 'A', 'Arrow'], ['line', 'L', 'Line'],
-  ['rect', 'R', 'Rectangle'], ['ellipse', 'E', 'Ellipse / oval'], ['circle', 'C', 'Circle'], ['text', 'T', 'Text'], ['blur', 'B', 'Blur box — hide or soften an area']];
+const TOOLS = [['select', 'V', 'Select & move'], ['hand', 'H', 'Pan (or hold Space)'], null, ['arrow', 'A', 'Arrow'], ['line', 'L', 'Line'], ['curve', 'K', 'Curved line / arrow'],
+  ['rect', 'R', 'Rectangle'], ['ellipse', 'E', 'Ellipse / oval'], ['circle', 'C', 'Circle'], ['zone', 'Z', 'Zone — triangle or free shape, with colour fade'], ['text', 'T', 'Text'], ['blur', 'B', 'Blur box — hide or soften an area']];
 const HINTS = {
   select: 'Click to select · Shift+click = multi · Alt+drag = duplicate · drag on empty space = box select · right click = delete',
   hand: 'Drag to pan · wheel to zoom',
   arrow: 'Drag from the tail to the tip · Shift = 15° steps · Ctrl = no magnet',
   line: 'Drag to draw · Shift = 15° steps · Ctrl = no magnet',
+  curve: 'Drag to draw · then drag the middle dot to bend it (pull it back to the line to straighten) · Shift = 15° steps',
+  zone: 'Drag = triangle · or click corner by corner, then click the first point / double-click / Enter to close · select it to move corners (Alt+click = remove, double-click an edge = add)',
   rect: 'Drag to draw · Shift = square · Alt = from the centre · click = default size',
   ellipse: 'Drag to draw · Shift = circle · Alt = from the centre',
   circle: 'Drag to draw a circle · stretch it into an oval later with the side handles',
@@ -1417,7 +1721,7 @@ $('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tool" data-tool="${t[
 $$('#tools [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 $('#bSnap').addEventListener('click', () => { S.snap = !S.snap; $('#bSnap').classList.toggle('on', S.snap); saveSettings(); toast(S.snap ? 'Magnet on' : 'Magnet off'); });
 function setTool(t, keepSel) {
-  commitEdit(); S.tool = t;
+  commitEdit(); finishDraft(); S.tool = t;
   $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   if (!keepSel && t !== 'select' && t !== 'hand') S.sel = [];
   updHint(); updCursor(); refreshSel();
@@ -1508,7 +1812,7 @@ document.addEventListener('paste', e => {
 });
 
 // ───────────────────────── keyboard ─────────────────────────
-const KEYTOOLS = { v: 'select', h: 'hand', a: 'arrow', l: 'line', r: 'rect', e: 'ellipse', c: 'circle', t: 'text', b: 'blur' };
+const KEYTOOLS = { v: 'select', h: 'hand', a: 'arrow', l: 'line', k: 'curve', r: 'rect', e: 'ellipse', c: 'circle', z: 'zone', t: 'text', b: 'blur' };
 window.addEventListener('keydown', e => {
   const inField = isField(e.target) || e.target.tagName === 'SELECT';
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -1532,6 +1836,12 @@ window.addEventListener('keydown', e => {
   if (mod && e.shiftKey && k === 'v') { e.preventDefault(); pasteStyle(); return; }
   if (mod && (e.key === ']' || e.code === 'BracketRight')) { e.preventDefault(); reorder(e.shiftKey ? 2 : 1); return; }
   if (mod && (e.key === '[' || e.code === 'BracketLeft')) { e.preventDefault(); reorder(e.shiftKey ? -2 : -1); return; }
+  if (S.draft && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); finishDraft(); return; }
+  if (S.draft && e.key === 'Backspace') {   // step back one corner
+    e.preventDefault(); const it = byId(S.draft);
+    if (it && it.pts.length > 2) { it.pts.splice(it.pts.length - 2, 1); requestRender(); } else finishDraft();
+    return;
+  }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); return; }
   if (e.key === 'Escape') { if (S.sel.length) { S.sel = []; refreshSel(); } else setTool('select'); return; }
   if (e.key === 'Enter' && singleSel() && singleSel().type === 'text') { e.preventDefault(); openEditor(singleSel(), false); return; }
@@ -2038,7 +2348,8 @@ $('#nwGo').addEventListener('click', () => {
   $('#mNew').classList.remove('open'); setDocImage(null, w, h, 'canvas', { bg: nwBg });
 });
 const KEYS = [
-  ['Tools'], ['V', 'Select / move'], ['H · Space', 'Pan'], ['A', 'Arrow'], ['L', 'Line'], ['R', 'Rectangle'], ['E', 'Ellipse'], ['C', 'Circle'], ['T', 'Text'], ['B', 'Blur box'],
+  ['Tools'], ['V', 'Select / move'], ['H · Space', 'Pan'], ['A', 'Arrow'], ['L', 'Line'], ['K', 'Curved line / arrow (drag the middle dot to bend)'], ['R', 'Rectangle'], ['E', 'Ellipse'], ['C', 'Circle'],
+  ['Z', 'Zone (drag = triangle · click corners = free shape)'], ['T', 'Text'], ['B', 'Blur box'],
   ['Editing'], ['Ctrl+C / Ctrl+V', 'Copy / paste annotations (also onto another image)'], ['Ctrl+X', 'Cut'], ['Ctrl+D · Alt+drag', 'Duplicate'],
   ['Ctrl+Shift+C / V', 'Copy / paste style only'], ['Del · right click', 'Delete'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Ctrl+A', 'Select all'],
   ['Arrows · Shift+Arrows', 'Nudge 1 / 10 px'], ['Ctrl+] / Ctrl+[', 'Forward / backward (Shift = front / back)'], ['Double click · Enter', 'Edit a text'],
@@ -2051,7 +2362,7 @@ $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.mo
 
 function setMode(m) {
   if (S.mode === m) return;
-  commitEdit(); closePop(); drag = null; S.mode = m; document.body.dataset.mode = m;
+  commitEdit(); finishDraft(); closePop(); drag = null; S.mode = m; document.body.dataset.mode = m;
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   CT.style.display = 'none';
   requestAnimationFrame(() => { resize(); if (V[m].fitted) fit(m); });
