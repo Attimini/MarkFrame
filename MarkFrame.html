@@ -44,6 +44,37 @@ header{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 1
 svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 body[data-mode=annotate] .only-c{display:none!important}
 body[data-mode=collage] .only-a{display:none!important}
+body.conv .only-a,body.conv .only-c,body.conv .hide-v{display:none!important}
+body:not(.conv) #conv{display:none}
+body.conv main{display:none}
+
+/* ── convert ── */
+#conv{flex:1;display:flex;min-height:0}
+#conv .cside{width:268px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#conv .cmain{flex:1;position:relative;display:flex;flex-direction:column;min-width:0;background:var(--stage);background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:18px 18px}
+#cvList{flex:1;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-content:start}
+#cvList::-webkit-scrollbar{width:8px}
+#cvList::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+.cvcard{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden;display:flex;flex-direction:column}
+.cvcard.err{border-color:rgba(255,77,94,.5)}
+.cvcard .th{aspect-ratio:4/3;background:repeating-conic-gradient(#20242e 0 25%,#181b23 0 50%) 0 0/14px 14px;display:grid;place-items:center;position:relative}
+.cvcard .th img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.cvcard .th .x{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:6px;border:0;background:rgba(0,0,0,.65);color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
+.cvcard:hover .th .x{display:grid}
+.cvcard .th .x svg.i{width:12px;height:12px}
+.cvcard .bd{padding:8px 10px 9px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cvcard .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvcard .mt{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvcard .rs{display:flex;align-items:center;gap:6px;margin-top:5px;min-height:24px}
+.cvcard .rs .st{flex:1;font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvcard .rs .st.ok{color:#5be3a3}
+.cvcard .rs .st.bad{color:#ff8d98}
+.cvbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)}
+.cvbar .info{color:var(--muted);font-variant-numeric:tabular-nums}
+.cvempty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.cvempty .ecard{pointer-events:auto}
+#cvList:not(:empty)~.cvempty{display:none}
+#conv.drag .cmain{outline:2px dashed var(--acc);outline-offset:-10px}
 
 /* ── layout ── */
 main{flex:1;display:flex;min-height:0}
@@ -196,6 +227,8 @@ select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);col
   <nav class="tabs">
     <button data-mode="annotate" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></svg>Annotate</button>
     <button data-mode="collage"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="18" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Collage</button>
+    <button data-view="convert"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>Convert</button>
+    <button data-view="resize"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>Resize</button>
   </nav>
   <div class="vsep"></div>
   <button class="btn only-a" id="bOpen" title="Open an image (Ctrl+O) — or drop / paste it"></button>
@@ -203,8 +236,8 @@ select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);col
   <button class="btn only-c" id="bAddPh" title="Add photos (or drop them on the canvas)"></button>
   <button class="btn only-c" id="bToAnn" title="Open the collage in Annotate to draw on it"></button>
   <div class="grow"></div>
-  <button class="btn ib" id="bUndo" title="Undo (Ctrl+Z)"></button>
-  <button class="btn ib" id="bRedo" title="Redo (Ctrl+Y)"></button>
+  <button class="btn ib hide-v" id="bUndo" title="Undo (Ctrl+Z)"></button>
+  <button class="btn ib hide-v" id="bRedo" title="Redo (Ctrl+Y)"></button>
   <div class="zoom only-a">
     <button class="btn ib" id="bZoomOut" title="Zoom out (−)"></button>
     <span id="zoomLbl" title="Click = 100%">100%</span>
@@ -212,7 +245,7 @@ select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);col
     <button class="btn ib" id="bFit" title="Fit to screen (0)"></button>
   </div>
   <button class="btn ib" id="bHelp" title="Shortcuts"></button>
-  <button class="btn primary" id="bExport" title="Export (Ctrl+S)"></button>
+  <button class="btn primary hide-v" id="bExport" title="Export (Ctrl+S)"></button>
 </header>
 
 <main>
@@ -279,7 +312,55 @@ select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);col
   </aside>
 </main>
 
+<!-- convert: batch format converter -->
+<section id="conv">
+  <aside class="cside scroll">
+    <div class="sec">
+      <h3 id="cvH1">Convert to</h3>
+      <div class="seg" id="cvFmt"><button data-v="png">PNG</button><button data-v="jpeg">JPEG</button><button data-v="webp">WebP</button></div>
+      <div class="row" id="cvQRow" style="margin-top:8px"><label>Quality</label><input type="range" id="cvQ" min="10" max="100" step="1"><input class="num" id="cvQN" type="number" min="10" max="100"></div>
+      <p class="note" id="cvNote"></p>
+    </div>
+    <div class="sec">
+      <h3>Size</h3>
+      <div class="seg" id="cvSize"><button data-v="orig">Original</button><button data-v="max">Max side</button><button data-v="box">W × H</button><button data-v="pct">Scale %</button></div>
+      <div class="row" id="cvSizeRow" style="margin-top:8px"><label id="cvSizeLbl"></label><input class="num" id="cvSizeN" type="number" style="width:60px"><span id="cvSizeX" style="color:var(--dim)">×</span><input class="num" id="cvSizeN2" type="number" style="width:60px"><span id="cvSizeUnit" style="color:var(--dim)"></span></div>
+      <p class="note">Pictures are only ever made smaller, never enlarged (except Scale % above 100).</p>
+    </div>
+    <div class="sec">
+      <h3>Max file size</h3>
+      <div class="row"><label>Limit</label><input class="num" id="cvLim" type="number" min="0" step="any" placeholder="none" style="width:72px"><select id="cvLimU" style="flex:none;width:64px"><option>MB</option><option>KB</option></select></div>
+      <p class="note">For sites with an upload cap (e.g. 2 MB). Lowers the quality first (never below 50%), then shrinks the picture until it fits. Empty = no limit.</p>
+    </div>
+    <div class="sec" id="cvBgSec">
+      <h3>Transparent areas become</h3>
+      <div class="sw" id="cvBg"></div>
+      <p class="note">Only used for JPEG, which cannot be transparent.</p>
+    </div>
+    <div class="sec">
+      <h3>File names</h3>
+      <div class="row"><label>Suffix</label><input type="text" id="cvSuffix" spellcheck="false" placeholder="e.g. -web" style="flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);color:var(--text);border-radius:6px;padding:0 8px;min-width:0"></div>
+      <p class="note" id="cvSfxNote"></p>
+    </div>
+  </aside>
+  <div class="cmain">
+    <div id="cvList"></div>
+    <div class="cvempty"><div class="ecard"><div class="big" id="cvBig"></div><h2>Drop images to convert</h2>
+      <p>PNG, JPEG, WebP, GIF, BMP, AVIF, SVG — as many as you like.<br>Everything stays on your computer.</p>
+      <div class="acts"><button class="btn primary" id="cvOpen2"></button></div></div></div>
+    <div class="cvbar">
+      <button class="btn" id="cvAdd"></button>
+      <button class="btn" id="cvClear"></button>
+      <span class="info" id="cvInfo"></span>
+      <div class="grow"></div>
+      <button class="btn" id="cvFolder" title="Write the converted files straight into a folder you choose"></button>
+      <button class="btn primary" id="cvGo"></button>
+    </div>
+  </div>
+</section>
+
 <input type="file" id="fileIn" accept="image/*" hidden>
+<input type="file" id="cvFileIn" accept="image/*" multiple hidden>
 
 <div class="modal" id="mExport"><div class="dlg">
   <h2 id="exTitle">Export</h2>
@@ -1783,15 +1864,18 @@ let dzT = 0;
 const dz = $('#dropzone');
 window.addEventListener('dragover', e => {
   if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
-  e.preventDefault(); dz.textContent = S.mode === 'annotate' ? 'Drop to open the image' : 'Drop photos — on a cell to place them there';
+  e.preventDefault();
+  if (CV.on) { $('#conv').classList.add('drag'); clearTimeout(dzT); dzT = setTimeout(() => $('#conv').classList.remove('drag'), 160); return; }
+  dz.textContent = S.mode === 'annotate' ? 'Drop to open the image' : 'Drop photos — on a cell to place them there';
   dz.classList.add('on'); clearTimeout(dzT); dzT = setTimeout(() => dz.classList.remove('on'), 160);
   if (S.mode === 'collage') { const i = cellAtClient(e); if (i !== C.dropTarget) { C.dropTarget = i; requestRender(); } }
 });
 window.addEventListener('drop', e => {
   if (!e.dataTransfer || !e.dataTransfer.files.length) return;
-  e.preventDefault(); dz.classList.remove('on');
+  e.preventDefault(); dz.classList.remove('on'); $('#conv').classList.remove('drag');
   const files = [...e.dataTransfer.files].filter(isImageFile);
   if (!files.length) return toast('No images in what you dropped');
+  if (CV.on) return cvAdd(files);
   if (S.mode === 'annotate') openImageFile(files[0]);
   else { const i = cellAtClient(e); C.dropTarget = -1; addPhotos(files, i >= 0 ? i : null); }
 });
@@ -1804,6 +1888,7 @@ document.addEventListener('paste', e => {
   if (isField(document.activeElement)) return;
   const dt = e.clipboardData; if (!dt) return;
   const files = [...dt.items].filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+  if (CV.on) { if (files.length) { e.preventDefault(); cvAdd(files); } return; }
   if (files.length) { e.preventDefault(); if (S.mode === 'annotate') openImageFile(files[0]); else addPhotos(files, C.sel >= 0 && !photoOf(C.cells[C.sel]) ? C.sel : null); return; }
   let data = null; const txt = dt.getData('text/plain');
   if (txt && txt.startsWith('markframe:')) { try { data = JSON.parse(txt.slice(10)); } catch { data = null; } }
@@ -1819,6 +1904,11 @@ window.addEventListener('keydown', e => {
   const modal = $('.modal.open');
   if (modal) { if (e.key === 'Escape') modal.classList.remove('open'); if (e.key === 'Enter' && modal.id === 'mExport' && !inField) doExport(); return; }
   if (inField) return;
+  if (CV.on) {
+    if (mod && k === 'o') { e.preventDefault(); $('#cvFileIn').click(); }
+    else if (mod && (k === 's' || k === 'e')) { e.preventDefault(); cvGo(); }
+    return;
+  }
   if (e.key === ' ' && S.mode === 'annotate') { e.preventDefault(); if (!spaceDown) { spaceDown = true; updCursor(); } return; }
   if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y') { e.preventDefault(); redo(); return; }
@@ -2361,15 +2451,277 @@ $$('.modal').forEach(m => m.addEventListener('pointerdown', e => { if (e.target 
 $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('open')));
 
 function setMode(m) {
-  if (S.mode === m) return;
+  if (CV.on) cvShow(false);
+  if (S.mode === m) { syncTabs(); return; }
   commitEdit(); finishDraft(); closePop(); drag = null; S.mode = m; document.body.dataset.mode = m;
-  $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  syncTabs();
   CT.style.display = 'none';
   requestAnimationFrame(() => { resize(); if (V[m].fitted) fit(m); });
   if (m === 'annotate') { updCursor(); refreshAll(); } else { cv.style.cursor = 'default'; cRefresh(true); }
   updHint(); updUndo(); updInfo();
 }
-$$('.tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+const syncTabs = () => $$('.tabs button').forEach(b => b.classList.toggle('on', CV.on ? b.dataset.view === CV.mode : b.dataset.mode === S.mode));
+$$('.tabs button').forEach(b => b.addEventListener('click', () => b.dataset.view ? cvShow(true, b.dataset.view) : setMode(b.dataset.mode)));
+
+// ════════════════════════════════════════════════════════════════════
+//  CONVERT + RESIZE — one engine, two tabs (independent of Annotate & Collage)
+//   convert: every file is written in the chosen format (PNG / JPEG / WebP)
+//   resize : every file keeps its own format; only size / weight change
+//  Each tab keeps its own file list and its own settings.
+// ════════════════════════════════════════════════════════════════════
+const CV_KEYS = ['fmt', 'q', 'size', 'max', 'boxW', 'boxH', 'pct', 'limitV', 'limitU', 'bg', 'suffix'];
+const CV_DEF = { fmt: 'webp', q: 90, size: 'orig', max: 1920, boxW: 1920, boxH: 1080, pct: 50, limitV: 0, limitU: 'MB', bg: '#ffffff', suffix: '' };
+const CVM = { convert: { ...CV_DEF, items: [] }, resize: { ...CV_DEF, limitV: 2, suffix: '', items: [] } };   // resize starts with the common "max 2 MB" case
+for (const m of ['convert', 'resize']) { try { Object.assign(CVM[m], JSON.parse(localStorage.getItem('markframe.' + m)) || {}); } catch { /* ignore */ } }
+const CV = { on: false, busy: false, mode: 'convert', items: [] };
+function cvLoad(m) { CV.mode = m; CV.items = CVM[m].items; for (const k of CV_KEYS) CV[k] = CVM[m][k]; }
+function cvStash() { CVM[CV.mode].items = CV.items; for (const k of CV_KEYS) CVM[CV.mode][k] = CV[k]; }
+cvLoad('convert');
+const cvSave = () => { cvStash(); try { const o = {}; for (const k of CV_KEYS) o[k] = CV[k]; localStorage.setItem('markframe.' + CV.mode, JSON.stringify(o)); } catch { /* ignore */ } };
+const CV_EXT = { png: '.png', jpeg: '.jpg', webp: '.webp' };
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const fmtOf = it => CV.mode === 'resize' ? it.srcFmt : CV.fmt;   // output format of a file
+const cvSig = it => [fmtOf(it), CV.q, CV.size, CV.size === 'max' ? CV.max : CV.size === 'pct' ? CV.pct : CV.size === 'box' ? CV.boxW + 'x' + CV.boxH : 0, cvLimit(), fmtOf(it) === 'jpeg' ? CV.bg : ''].join('|');
+function srcFormat(file) {   // PNG / JPEG / WebP are written back as they are; anything else the browser can read but not write becomes PNG
+  const t = (file.type || '').toLowerCase(), e = (file.name.split('.').pop() || '').toLowerCase();
+  if (t === 'image/png' || e === 'png') return { fmt: 'png', native: true };
+  if (t === 'image/jpeg' || e === 'jpg' || e === 'jpeg') return { fmt: 'jpeg', native: true };
+  if (t === 'image/webp' || e === 'webp') return { fmt: 'webp', native: true };
+  return { fmt: 'png', native: false };
+}
+
+function cvShow(on, mode = CV.mode) {
+  if (on && mode !== CV.mode) { cvStash(); cvLoad(mode); }
+  CV.on = on; document.body.classList.toggle('conv', on); syncTabs(); closePop();
+  if (on) { $('#cvSuffix').value = CV.suffix; cvRender(); }
+  else requestAnimationFrame(() => { resize(); updInfo(); });
+}
+function cvUpdUI() {
+  const rz = CV.mode === 'resize';
+  $$('#cvFmt button').forEach(b => b.classList.toggle('on', b.dataset.v === CV.fmt));
+  $$('#cvSize button').forEach(b => b.classList.toggle('on', b.dataset.v === CV.size));
+  $('#cvH1').textContent = rz ? 'Format & quality' : 'Convert to';
+  $('#cvFmt').style.display = rz ? 'none' : '';
+  $('#cvQRow').style.display = (rz ? CV.items.length && CV.items.every(i => i.srcFmt === 'png') : CV.fmt === 'png') ? 'none' : '';
+  $('#cvQRow').style.marginTop = rz ? '0' : '8px';
+  $('#cvBgSec').style.display = (rz ? CV.items.some(i => i.srcFmt === 'jpeg') : CV.fmt === 'jpeg') ? '' : 'none';
+  $('#cvSfxNote').textContent = rz ? 'Files keep their name. Add a suffix (e.g. -small) to tell the resized copies apart from the originals.'
+    : 'Same name, new extension. Add a suffix if you convert to the same format (to resize, for example).';
+  $('.cvempty h2').textContent = rz ? 'Drop images to resize' : 'Drop images to convert';
+  $('.cvempty p').innerHTML = rz ? 'PNG, JPEG, WebP — each keeps its format.<br>Set a size or a max file size, nothing leaves your computer.'
+    : 'PNG, JPEG, WebP, GIF, BMP, AVIF, SVG — as many as you like.<br>Everything stays on your computer.';
+  $('#cvQ').value = CV.q; $('#cvQN').value = CV.q;
+  $('#cvSizeRow').style.display = CV.size === 'orig' ? 'none' : '';
+  $('#cvSizeX').style.display = $('#cvSizeN2').style.display = CV.size === 'box' ? '' : 'none';
+  if (CV.size === 'max') { $('#cvSizeLbl').textContent = 'Longest side'; $('#cvSizeN').value = CV.max; $('#cvSizeUnit').textContent = 'px'; }
+  if (CV.size === 'box') { $('#cvSizeLbl').textContent = 'Fit within'; $('#cvSizeN').value = CV.boxW; $('#cvSizeN2').value = CV.boxH; $('#cvSizeUnit').textContent = 'px'; }
+  if (CV.size === 'pct') { $('#cvSizeLbl').textContent = 'Scale'; $('#cvSizeN').value = CV.pct; $('#cvSizeUnit').textContent = '%'; }
+  $('#cvLim').value = CV.limitV || ''; $('#cvLimU').value = CV.limitU;
+  $$('#cvBg i').forEach(el => el.classList.toggle('on', el.dataset.c === CV.bg));
+  $('#cvNote').textContent = rz ? 'Each file keeps its own format (GIF, BMP, AVIF and SVG are saved as PNG). A file that already fits is left untouched. Quality applies to JPEG and WebP.'
+    : CV.fmt === 'png' ? 'Lossless, keeps transparency. Biggest files.'
+    : CV.fmt === 'jpeg' ? 'Smallest for photos, no transparency. 90% is visually identical.'
+    : 'Smaller than JPEG at the same look, keeps transparency.';
+  const n = CV.items.length, ok = CV.items.filter(i => !i.err).length;
+  $('#cvInfo').textContent = n ? `${n} image${n > 1 ? 's' : ''}` : '';
+  $('#cvGo').innerHTML = `${icon('download')}${rz ? (ok > 1 ? 'Resize all → ZIP' : 'Resize & download') : (ok > 1 ? 'Convert all → ZIP' : 'Convert & download')}`;
+  $('#cvGo').disabled = !ok || CV.busy; $('#cvClear').disabled = !n; $('#cvFolder').disabled = !ok || CV.busy;
+}
+function cvCard(it) {
+  const bad = it.err || it.fail;
+  const st = bad ? `<span class="st bad" title="${esc(bad)}">${esc(bad)}</span>`
+    : it.out && it.out.sig === cvSig(it) ? (it.out.same ? `<span class="st ok" title="Already within the size and weight you asked for">Already fits · kept as is</span>`
+      : `<span class="st ok" title="${it.out.w} × ${it.out.h} px · quality ${Math.round(it.out.q * 100)}%">→ ${fmtOf(it).toUpperCase()} · ${kb(it.out.blob.size)} (${it.out.blob.size <= it.file.size ? '−' : '+'}${Math.abs(Math.round((1 - it.out.blob.size / it.file.size) * 100))}%)${it.out.w !== it.w ? ` · ${it.out.w}×${it.out.h}` : ''}${fmtOf(it) !== 'png' && Math.abs(it.out.q - CV.q / 100) > 0.005 ? ` · q${Math.round(it.out.q * 100)}` : ''}</span>`)
+    : `<span class="st">${it.busy ? 'Working…' : 'Ready'}</span>`;
+  const el = document.createElement('div'); el.className = 'cvcard' + (it.err ? ' err' : ''); el.dataset.id = it.id;
+  const fmtName = (it.file.type.split('/')[1] || it.file.name.split('.').pop() || '?').replace('jpeg', 'jpg').replace('svg+xml', 'svg').toUpperCase();
+  el.innerHTML = `<div class="th"><img src="${it.url}" alt=""><button class="x" title="Remove">${icon('x')}</button></div>
+    <div class="bd"><div class="nm" title="${esc(it.file.name)}">${esc(it.file.name)}</div>
+    <div class="mt">${fmtName} · ${it.w ? it.w + ' × ' + it.h + ' · ' : ''}${kb(it.file.size)}</div>
+    <div class="rs">${st}${it.err ? '' : `<button class="btn ib sm" data-act="dl" title="${CV.mode === 'resize' ? 'Resize' : 'Convert'} and download this one">${icon('download')}</button>`}</div></div>`;
+  return el;
+}
+function cvRender() {
+  const box = $('#cvList'); box.innerHTML = '';
+  for (const it of CV.items) box.appendChild(cvCard(it));
+  cvUpdUI();
+}
+const cvRefreshCard = it => { const old = $(`.cvcard[data-id="${it.id}"]`); if (old) old.replaceWith(cvCard(it)); cvUpdUI(); };
+
+async function cvAdd(files) {
+  files = files.filter(isImageFile); if (!files.length) return toast('No images in there');
+  const list = CV.items;   // the tab the files were added to (the user may switch tab while they load)
+  const fresh = files.map(file => ({ id: uid(), file, url: URL.createObjectURL(file), w: 0, h: 0, out: null, err: '', busy: false, ...(({ fmt, native }) => ({ srcFmt: fmt, native }))(srcFormat(file)) }));
+  list.push(...fresh); cvRender();
+  for (const it of fresh) {   // read the pixel size for the card
+    try { const img = await loadImg(it.file); it.w = img.naturalWidth; it.h = img.naturalHeight; it.img = img; if (!it.w) throw 0; }
+    catch { it.err = 'Cannot be read here (HEIC? convert to JPG first)'; }
+    if (CV.items === list) cvRefreshCard(it);
+  }
+}
+function cvTarget(w, h) {
+  let k = 1;
+  if (CV.size === 'max') k = Math.min(1, CV.max / Math.max(w, h));
+  else if (CV.size === 'box') k = Math.min(1, CV.boxW / w, CV.boxH / h);
+  else if (CV.size === 'pct') k = CV.pct / 100;
+  return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+}
+async function cvConvert(it) {
+  const sig = cvSig(it), fmt = fmtOf(it);
+  if (it.err) return null;
+  if (it.out && it.out.sig === sig) return it.out;
+  it.busy = true; it.fail = ''; cvRefreshCard(it);
+  try {
+    const img = it.img || await loadImg(it.file);
+    let [W, H] = cvTarget(img.naturalWidth, img.naturalHeight), q = CV.q / 100;
+    if (W * H > 268e6 || Math.max(W, H) > 32000) throw new Error('Too large for the browser — lower the size');
+    const limit = cvLimit();
+    // resize tab: nothing to do if the picture already fits → hand back the untouched original (re-encoding could even make it bigger)
+    if (CV.mode === 'resize' && it.native && W === img.naturalWidth && H === img.naturalHeight && (!limit || it.file.size <= limit)) {
+      it.out = { blob: it.file, sig, w: W, h: H, q: 1, same: true }; it.busy = false; cvRefreshCard(it); return it.out;
+    }
+    let blob = await cvEncode(img, W, H, q, fmt);
+    if (limit && blob.size > limit) {
+      // 1) lower the quality (not below 50%), 2) if still too big, shrink the picture and try again
+      for (let round = 0; round < 14 && blob.size > limit; round++) {
+        if (fmt !== 'png' && q > QMIN) {
+          const lo = await cvEncode(img, W, H, QMIN, fmt);
+          if (lo.size <= limit) {   // it fits at 50%: binary-search the best quality that still fits
+            let a = QMIN, z = q, best = lo, bq = QMIN;
+            for (let i = 0; i < 6; i++) { const m = (a + z) / 2, b = await cvEncode(img, W, H, m, fmt); if (b.size <= limit) { best = b; bq = m; a = m; } else z = m; }
+            blob = best; q = bq; break;
+          }
+          blob = lo; q = QMIN;
+        }
+        const k = clamp(Math.sqrt(limit / blob.size) * 0.97, 0.5, 0.95);   // file size ~ pixel count
+        W = Math.round(W * k); H = Math.round(H * k);
+        if (Math.min(W, H) < 16) break;
+        q = CV.q / 100; blob = await cvEncode(img, W, H, q, fmt);   // smaller picture: try the wanted quality again
+      }
+      if (blob.size > limit) throw new Error(`Cannot get under ${kb(CV.limitV * (CV.limitU === 'MB' ? 1048576 : 1024))}`);
+    }
+    it.out = { blob, sig, w: W, h: H, q };
+  } catch (e) { it.out = null; it.fail = e.message && e.message !== '0' ? e.message : 'Conversion failed'; }
+  it.busy = false; cvRefreshCard(it);
+  return it.out;
+}
+const QMIN = 0.5;
+async function cvEncode(img, W, H, q, fmt) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  if (fmt === 'jpeg') { x.fillStyle = CV.bg; x.fillRect(0, 0, W, H); }
+  x.drawImage(img, 0, 0, W, H);
+  const mime = 'image/' + fmt;
+  const blob = await new Promise(r => c.toBlob(r, mime, fmt === 'png' ? undefined : q));
+  if (!blob || blob.type !== mime) throw new Error(`This browser cannot write ${fmt.toUpperCase()}`);
+  return blob;
+}
+// size cap in bytes, aimed 5% under so it also passes sites that count 1 MB = 1,000,000 bytes
+const cvLimit = () => CV.limitV > 0 ? Math.floor(CV.limitV * (CV.limitU === 'MB' ? 1048576 : 1024) * 0.95) : 0;
+function cvNames(items) {   // unique output file names for a batch
+  const used = new Set();
+  return items.map(it => {
+    const base = (it.file.name.replace(/\.[^.]+$/, '') || 'image').replace(/[\\/:*?"<>|]+/g, '-') + CV.suffix.replace(/[\\/:*?"<>|]+/g, '-');
+    const ext = it.out && it.out.same ? (it.file.name.match(/\.[^.]+$/) || [''])[0] : CV_EXT[fmtOf(it)];   // untouched files keep their exact name
+    let n = base + ext, i = 2;
+    while (used.has(n.toLowerCase())) n = `${base} (${i++})${ext}`;
+    used.add(n.toLowerCase()); return n;
+  });
+}
+function saveBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+// minimal ZIP writer (stored, no compression — images are already compressed)
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(files) {   // files: [{ name, data: Uint8Array }]
+  const enc = new TextEncoder(), d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = [], central = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true);
+    parts.push(lh.buffer, nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true);
+    ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    central.push(ch.buffer, nm);
+    off += 30 + nm.length + sz;
+  }
+  const cdSize = central.reduce((a, p) => a + (p.byteLength ?? p.length), 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+async function cvRun(deliver) {
+  const items = CV.items.filter(i => !i.err); if (!items.length || CV.busy) return;
+  CV.busy = true; cvUpdUI(); const t0 = items.length;
+  const done = [];
+  for (let n = 0; n < items.length; n++) {
+    toast(`${CV.mode === 'resize' ? 'Resizing' : 'Converting'} ${n + 1} / ${t0}…`, 60000);
+    const out = await cvConvert(items[n]); if (out) done.push(items[n]);
+    await new Promise(r => setTimeout(r));   // let the UI breathe
+  }
+  CV.busy = false; cvUpdUI();
+  if (!done.length) return toast('Nothing could be converted');
+  try { await deliver(done); } catch (e) { if (e && e.name !== 'AbortError') toast('Could not save: ' + (e.message || e)); else toast('Cancelled'); }
+}
+function cvGo() {
+  return cvRun(async done => {
+    const names = cvNames(done), total = done.reduce((a, i) => a + i.out.blob.size, 0);
+    if (done.length === 1) { saveBlob(done[0].out.blob, names[0]); return toast(`Saved ${names[0]} · ${kb(total)}`); }
+    const files = await Promise.all(done.map(async (it, i) => ({ name: names[i], data: new Uint8Array(await it.out.blob.arrayBuffer()) })));
+    saveBlob(makeZip(files), `markframe-${CV.mode === 'resize' ? 'resized' : CV.fmt}-${done.length}-images.zip`);
+    toast(`Saved a ZIP with ${done.length} images · ${kb(total)}`);
+  });
+}
+function cvFolder() {
+  if (!window.showDirectoryPicker) return toast('Your browser cannot write to a folder — use the ZIP');
+  return window.showDirectoryPicker({ mode: 'readwrite' }).then(dir => cvRun(async done => {
+    const names = cvNames(done);
+    for (let i = 0; i < done.length; i++) {
+      const fh = await dir.getFileHandle(names[i], { create: true }), w = await fh.createWritable();
+      await w.write(done[i].out.blob); await w.close();
+    }
+    toast(`Saved ${done.length} file${done.length > 1 ? 's' : ''} into “${dir.name}”`);
+  })).catch(e => { if (e && e.name !== 'AbortError') toast('Could not open the folder'); });
+}
+$('#cvFmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { CV.fmt = b.dataset.v; cvSave(); cvRender(); } });
+$('#cvSize').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { CV.size = b.dataset.v; cvSave(); cvRender(); } });
+$('#cvQ').addEventListener('input', e => { CV.q = +e.target.value; $('#cvQN').value = CV.q; cvSave(); });
+$('#cvQN').addEventListener('change', e => { CV.q = clamp(Math.round(+e.target.value || 90), 10, 100); cvSave(); cvUpdUI(); });
+$('#cvSizeN').addEventListener('change', e => {
+  if (CV.size === 'max') CV.max = clamp(Math.round(+e.target.value || 1920), 16, 16000);
+  else if (CV.size === 'box') CV.boxW = clamp(Math.round(+e.target.value || 1920), 16, 16000);
+  else CV.pct = clamp(Math.round(+e.target.value || 100), 1, 400);
+  cvSave(); cvRender();
+});
+$('#cvSizeN2').addEventListener('change', e => { CV.boxH = clamp(Math.round(+e.target.value || 1080), 16, 16000); cvSave(); cvRender(); });
+$('#cvLim').addEventListener('change', e => { CV.limitV = Math.max(0, +e.target.value || 0); cvSave(); cvRender(); });
+$('#cvLimU').addEventListener('change', e => { CV.limitU = e.target.value; cvSave(); cvRender(); });
+$('#cvSuffix').addEventListener('input', e => { CV.suffix = e.target.value; cvSave(); });
+$('#cvBg').innerHTML = ['#ffffff', '#000000', '#f3f4f6', '#0b0d12'].map(c => swHTML(c, CV.bg)).join('');
+$$('#cvBg i').forEach(el => el.addEventListener('click', () => { CV.bg = el.dataset.c; cvSave(); cvUpdUI(); }));
+$('#cvList').addEventListener('click', e => {
+  const card = e.target.closest('.cvcard'); if (!card) return;
+  const it = CV.items.find(i => i.id === card.dataset.id); if (!it) return;
+  if (e.target.closest('.x')) { URL.revokeObjectURL(it.url); CV.items = CV.items.filter(i => i !== it); cvRender(); }
+  else if (e.target.closest('[data-act=dl]')) cvConvert(it).then(out => { if (out) { const nm = cvNames([it])[0]; saveBlob(out.blob, nm); toast(`Saved ${nm} · ${kb(out.blob.size)}`); } });
+});
+$('#cvClear').addEventListener('click', () => { CV.items.forEach(i => URL.revokeObjectURL(i.url)); CV.items = []; cvRender(); });
+$('#cvGo').addEventListener('click', cvGo);
+$('#cvFolder').addEventListener('click', cvFolder);
+$('#cvAdd').innerHTML = `${icon('plus')}Add images`; $('#cvClear').innerHTML = `${icon('trash')}Clear`;
+$('#cvFolder').innerHTML = `${icon('file')}Save to folder`; $('#cvFolder').style.display = window.showDirectoryPicker ? '' : 'none';
+$('#cvOpen2').innerHTML = `${icon('image')}Choose images`; $('#cvBig').innerHTML = icon('swap');
+$('#cvAdd').addEventListener('click', () => $('#cvFileIn').click()); $('#cvOpen2').addEventListener('click', () => $('#cvFileIn').click());
+$('#cvFileIn').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) cvAdd(f); });
+$('#cvSuffix').value = CV.suffix; cvUpdUI();
+$('.tabs [data-view=resize]').title = 'Make pictures smaller (size or max file size) without changing their format';
 
 let toastT = 0;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }

@@ -6,4 +6,6 @@ Open `MarkFrame.html` in Chrome or Edge. Images never leave your computer.
 
 - **Annotate:** arrows (9 head/tail styles, tip width, taper, colour fade, fading ends, glow, 5 dash styles), lines, curved lines/arrows (drag the middle dot to bend), free-form zones (triangle or click-by-click polygon, linear/radial colour fade, rounded corners, soft edge), rectangles, ellipses/circles, text (per-word colours, background box, frosted blur), blur boxes; layers list, colour palette, magnetic guides, copy/paste (also onto another image), copy style.
 - **Collage:** social, photo and print formats; layouts with draggable gaps; reframe and zoom each photo; send the collage to Annotate.
+- **Convert:** batch converter between PNG / JPEG / WebP (reads also GIF, BMP, AVIF, SVG); quality, optional resize (max side, W × H or %), a max file size (e.g. 2 MB — quality drops first, then the picture shrinks), background for transparent → JPEG, name suffix; download one by one, as a ZIP, or straight into a folder.
+- **Resize:** same engine without changing the format — each file stays PNG / JPEG / WebP; set a size or a max file size (default 2 MB) and files that already fit are left untouched.
 - **Export:** PNG / JPEG / WebP at native resolution, or "Max detail" for collages.
