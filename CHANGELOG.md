@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — 2026-12-02
+- **Website**: the app is now `index.html`, ready for GitHub Pages; installable on phones and desktops (manifest, icons) and usable offline (service worker).
+- **New look**: redesigned start screen (features, shortcut to Collage), filled sliders, clearer active tab and tool, deeper canvas background, softer panels and dialogs.
+- Fix: the Annotate start card no longer shows on top of the collage.
+
 ## 0.6.0 — 2026-12-02
 - **Phone layout** (screens up to 760 px) for Annotate and Collage: tools in a bottom bar, icon-only header, style / layout / photo panels open as sheets under the picture ("Style", "Layout", "Photos" buttons), bigger touch targets, no page zoom when typing.
 - **Two-finger gestures**: pinch and drag to zoom / pan the image in Annotate; in Collage, pinch zooms the photo of the selected cell. A second finger cancels what the first one had started drawing.
