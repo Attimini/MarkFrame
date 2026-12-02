@@ -2,7 +2,7 @@
 
 Annotate images and build social-ready collages — a single offline HTML file.
 
-Open `MarkFrame.html` in Chrome or Edge. Images never leave your computer.
+Open `MarkFrame.html` in Chrome or Edge. Images never leave your computer. On a phone, Annotate and Collage switch to a touch layout (pinch to zoom).
 
 - **Annotate:** arrows (9 head/tail styles, tip width, taper, colour fade, fading ends, glow, 5 dash styles), lines, curved lines/arrows (drag the middle dot to bend), free-form zones (triangle or click-by-click polygon, linear/radial colour fade, rounded corners, soft edge), rectangles, ellipses/circles, text (per-word colours, background box, frosted blur), blur boxes, free crop (cut any side); text background as a box or following the letters; layers list, colour palette, magnetic guides, copy/paste (also onto another image), copy style.
 - **Collage:** social, photo and print formats; layouts with draggable gaps; reframe and zoom each photo; switch to Annotate to draw on the collage — it stays linked, so later collage changes come along and drawings stay.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — 2026-12-02
+- **Phone layout** (screens up to 760 px) for Annotate and Collage: tools in a bottom bar, icon-only header, style / layout / photo panels open as sheets under the picture ("Style", "Layout", "Photos" buttons), bigger touch targets, no page zoom when typing.
+- **Two-finger gestures**: pinch and drag to zoom / pan the image in Annotate; in Collage, pinch zooms the photo of the selected cell. A second finger cancels what the first one had started drawing.
+- Convert and Resize stay desktop only.
+
 ## 0.5.0 — 2026-12-02
 - **Crop** tool in Annotate (X): drag any edge or corner to cut just that side, drag inside to move the frame; shapes Free / Image / 1:1 / 4:5 / 16:9 / 9:16, exact size in px, Enter to apply. Annotations move with the image and Ctrl+Z restores the uncropped picture.
 - **Collage and Annotate are linked**: switching from Collage to Annotate brings the collage in automatically (also when Annotate is empty), and later collage changes come along while the drawings stay. "Edit collage" goes back. Ctrl+Z steps back to the previous collage version.

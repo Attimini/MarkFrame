@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12151c">
 <title>MarkFrame</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a78bfa'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='url(%23g)'/%3E%3Cpath d='M10 22L21 11M14.5 11H21v6.5' stroke='%230b0d12' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -215,6 +216,55 @@ select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);col
 #toast{position:fixed;left:50%;top:58px;transform:translate(-50%,-8px);background:var(--raise);border:1px solid var(--line2);padding:8px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:80;font-weight:600}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .ghost{position:fixed;pointer-events:none;z-index:70;width:74px;height:74px;border-radius:9px;object-fit:cover;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 2px var(--acc);opacity:.92}
+
+/* ── phone layout (≤ 760 px): Annotate + Collage only ──
+   tools become a bottom bar; side panels become sheets that open under the picture (the picture shrinks, stays whole) */
+#mbar,.shead{display:none}
+@media (max-width:760px){
+  html,body{height:100dvh}
+  header{height:48px;gap:4px;padding:0 6px;overflow-x:auto;scrollbar-width:none}
+  header::-webkit-scrollbar{display:none}
+  .brand{margin-right:0}
+  .brand span,.vsep,.zoom,#bHelp,.tabs [data-view]{display:none!important}
+  .tabs button{padding:0 10px;height:30px;font-size:0;gap:0}
+  .tabs button svg.i{width:18px;height:18px}
+  header .btn{font-size:0;gap:0;padding:0 9px;height:34px;flex:none}
+  header .btn svg.i{width:18px;height:18px}
+  main{flex-direction:column}
+  #stage{order:1;flex:1;min-height:120px}
+  aside.side{order:2;display:none!important;position:relative;width:100%!important;height:46dvh;max-height:none;border:0;border-top:1px solid var(--line2);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+  body[data-mode=annotate] #aright.open,body[data-mode=collage] #cleft.open,body[data-mode=collage] #cright.open{display:flex!important}
+  aside.side.scroll{overflow:auto}
+  .shead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2;flex:none}
+  .shead b{font-size:13px}
+  .shead .btn{height:30px}
+  #tools{order:3;width:100%;height:54px;flex-direction:row;padding:0 6px;border-right:0;border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;gap:2px;justify-content:flex-start;flex:none;padding-bottom:env(safe-area-inset-bottom)}
+  #tools .grow{display:none}
+  .tool{width:42px;height:42px;flex:none}
+  .tool kbd{display:none}
+  .tsep{width:1px;height:26px;margin:0 3px;flex:none}
+  #mbar{display:flex;position:absolute;right:10px;bottom:10px;gap:6px;z-index:6}
+  #mbar .btn{height:36px;padding:0 12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #mbar .btn.on{background:var(--acc);border-color:transparent;color:#fff}
+  .hint,#info{display:none}
+  #toast{top:auto;bottom:70px;max-width:calc(100vw - 24px);text-align:center}
+  .row{min-height:34px}
+  .row>label{width:84px}
+  input[type=range]{height:26px}
+  .num,select,.hex,.dlg input[type=text]{font-size:16px;height:30px}   /* 16 px: iOS does not zoom the page on focus */
+  .num{width:58px}
+  .seg button{height:28px}
+  .btns .btn{height:34px}
+  .layer{height:38px}
+  .layer .mini{opacity:1}
+  .thumb .x{display:grid}
+  #layers{max-height:none;flex:1 1 auto}
+  #props{flex:none;min-height:0;overflow:visible}
+  #aright{overflow-y:auto}
+  #celltools button{width:34px;height:34px}
+  .ecard{padding:22px 18px;margin:0 14px}
+  .dlg{padding:14px}
+}
 </style>
 </head>
 <body data-mode="annotate">
@@ -293,6 +343,12 @@ select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);col
     <div id="dropzone">Drop to open</div>
     <div id="info"></div>
     <div class="hint" id="hint"></div>
+    <div id="mbar">
+      <button class="btn only-a" id="mFit" title="Fit to screen"></button>
+      <button class="btn only-a" data-sheet="aright"></button>
+      <button class="btn only-c" data-sheet="cleft"></button>
+      <button class="btn only-c" data-sheet="cright"></button>
+    </div>
   </section>
 
   <!-- annotate: properties + layers -->
@@ -1186,7 +1242,33 @@ function drawOverlay() {
 
 // ───────────────────────── annotate: pointer ─────────────────────────
 let drag = null, spaceDown = false;
+const TP = new Map();   // active touch points
+function startPinch() {
+  if (drag && S.mode === 'annotate') {   // the first finger had started something: take it back
+    if (drag.kind === 'create' || drag.moved) { undo(); H.annotate.r.pop(); updUndo(); }
+    if (drag.kind === 'marquee') marquee = null;
+  }
+  const [a, b] = [...TP.values()], r = cv.getBoundingClientRect(), v = vw();
+  const cell = S.mode === 'collage' && C.sel >= 0 && photoOf(C.cells[C.sel]) ? C.cells[C.sel] : null;
+  if (cell) beginEdit();
+  drag = { kind: 'pinch', d0: Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])), mx0: (a[0] + b[0]) / 2 - r.left, my0: (a[1] + b[1]) / 2 - r.top, s0: v.s, ox0: v.ox, oy0: v.oy, cell, z0: cell ? cell.zoom : 1 };
+  requestRender();
+}
+function pinchMove() {
+  if (TP.size < 2) return;
+  const [a, b] = [...TP.values()], r = cv.getBoundingClientRect(), d = drag, k = Math.hypot(a[0] - b[0], a[1] - b[1]) / d.d0;
+  if (S.mode === 'annotate') {
+    const v = vw(), mx = (a[0] + b[0]) / 2 - r.left, my = (a[1] + b[1]) / 2 - r.top, ns = clamp(d.s0 * k, 0.02, 40);
+    const px = (d.mx0 - d.ox0) / d.s0, py = (d.my0 - d.oy0) / d.s0;   // the image point under the fingers stays under them
+    v.s = ns; v.ox = mx - px * ns; v.oy = my - py * ns; v.fitted = false; updZoom(); requestRender(); syncEditor();
+  } else if (d.cell) setCellZoom(d.cell, d.z0 * k);
+}
 cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') {
+    TP.set(e.pointerId, [e.clientX, e.clientY]);
+    if (TP.size === 2) { cv.setPointerCapture(e.pointerId); startPinch(); return; }
+    if (TP.size > 2 || (drag && drag.kind === 'pinch')) return;
+  }
   if (editing) commitEdit();
   textSel = null;
   closePop();
@@ -1200,6 +1282,8 @@ cv.addEventListener('pointerdown', e => {
   if (S.mode === 'annotate') aDown(e); else cDown(e);
 });
 cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' && TP.has(e.pointerId)) TP.set(e.pointerId, [e.clientX, e.clientY]);
+  if (drag && drag.kind === 'pinch') { pinchMove(); return; }
   if (drag && drag.kind === 'view') {
     const v = vw(); v.ox = drag.ox + e.clientX - drag.sx; v.oy = drag.oy + e.clientY - drag.sy; v.fitted = false;
     requestRender(); syncEditor(); return;
@@ -1207,6 +1291,8 @@ cv.addEventListener('pointermove', e => {
   if (S.mode === 'annotate') aMove(e); else cMove(e);
 });
 const endPointer = e => {
+  if (e.pointerType === 'touch') TP.delete(e.pointerId);
+  if (drag && drag.kind === 'pinch') { if (!TP.size) { drag = null; if (S.mode === 'annotate') refreshAll(); else cRefresh(); } return; }
   if (drag && drag.kind === 'view') { drag = null; updCursor(); return; }
   if (S.mode === 'annotate') aUp(e); else cUp(e);
 };
@@ -1993,6 +2079,7 @@ function setTool(t, keepSel) {
   if (t === 'crop' && !S.doc) { toast('Open an image first'); t = 'select'; }
   S.crop = t === 'crop' ? { x: 0, y: 0, w: S.doc.w, h: S.doc.h, ratio: S.crop ? S.crop.ratio : 0 } : null;
   S.tool = t;
+  if (t === 'crop' && isPhone()) openSheet('aright');
   $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   if (!keepSel && t !== 'select' && t !== 'hand') S.sel = [];
   updHint(); updCursor(); refreshSel();
@@ -2661,6 +2748,7 @@ function setMode(m) {
   if (CV.on) cvShow(false);
   if (S.mode === m) { syncTabs(); return; }
   if (m === 'annotate' && S.mode === 'collage') syncFromCollage();
+  openSheet(null);
   commitEdit(); finishDraft(); closePop(); drag = null; S.mode = m; document.body.dataset.mode = m;
   syncTabs();
   CT.style.display = 'none';
@@ -2930,6 +3018,27 @@ $('#cvAdd').addEventListener('click', () => $('#cvFileIn').click()); $('#cvOpen2
 $('#cvFileIn').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) cvAdd(f); });
 $('#cvSuffix').value = CV.suffix; cvUpdUI();
 $('.tabs [data-view=resize]').title = 'Make pictures smaller (size or max file size) without changing their format';
+
+
+// ───────────────────────── phone: sheets + two-finger gestures ─────────────────────────
+const isPhone = () => matchMedia('(max-width: 760px)').matches;
+const SHEETS = { aright: 'Style & layers', cleft: 'Format & layout', cright: 'Photos & cell' };
+for (const [id, title] of Object.entries(SHEETS)) {
+  const a = $('#' + id), h = document.createElement('div'); h.className = 'shead';
+  h.innerHTML = `<b>${title}</b><span class="grow"></span><button class="btn ib" title="Close">${icon('x')}</button>`;
+  h.querySelector('button').addEventListener('click', () => openSheet(null));
+  a.prepend(h);
+}
+function openSheet(id) {
+  for (const k of Object.keys(SHEETS)) $('#' + k).classList.toggle('open', k === id);
+  $$('#mbar [data-sheet]').forEach(b => b.classList.toggle('on', b.dataset.sheet === id));
+}
+$('#mbar [data-sheet=aright]').innerHTML = `${icon('brush')}Style`;
+$('#mbar [data-sheet=cleft]').innerHTML = `${icon('fit')}Layout`;
+$('#mbar [data-sheet=cright]').innerHTML = `${icon('image')}Photos`;
+$('#mFit').innerHTML = icon('fit');
+$('#mFit').addEventListener('click', () => fit());
+$$('#mbar [data-sheet]').forEach(b => b.addEventListener('click', () => openSheet($('#' + b.dataset.sheet).classList.contains('open') ? null : b.dataset.sheet)));
 
 let toastT = 0;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
