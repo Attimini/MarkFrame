@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 — 2026-12-02
+- Phone header shows the MarkFrame wordmark instead of the arrow logo (it looked like the Annotate tab); "New" moved to the start card only.
+- Hand tool now drops the selection: an object no longer looks selected while you pan.
+- Banner image (README and link previews), copyright notice and LICENSE (all rights reserved).
+
 ## 0.7.0 — 2026-12-02
 - **Website**: the app is now `index.html`, ready for GitHub Pages; installable on phones and desktops (manifest, icons) and usable offline (service worker).
 - **New look**: redesigned start screen (features, shortcut to Collage), filled sliders, clearer active tab and tool, deeper canvas background, softer panels and dialogs.

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- MarkFrame · © 2026 Attimini · All rights reserved · https://github.com/Attimini/MarkFrame -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -7,7 +8,8 @@
 <meta name="description" content="Annotate images and build collages in your browser — arrows, text, blur, crop, collage layouts. Free, no sign-up, your images never leave your device.">
 <meta property="og:title" content="MarkFrame — annotate images and make collages">
 <meta property="og:description" content="Arrows, text, blur, crop and collage layouts, right in the browser. Your images never leave your device.">
-<meta property="og:image" content="icons/icon-512.png">
+<meta property="og:image" content="https://attimini.github.io/MarkFrame/banner.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -281,7 +283,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   header{height:48px;gap:4px;padding:0 6px;overflow-x:auto;scrollbar-width:none}
   header::-webkit-scrollbar{display:none}
   .brand{margin-right:0}
-  .brand span,.vsep,.zoom,#bHelp,.tabs [data-view]{display:none!important}
+  .vsep,.zoom,#bHelp,.tabs [data-view],#bNew{display:none!important}
+  .brand svg{display:none}
+  .brand span{font-size:14px;letter-spacing:0;margin:0 4px 0 2px}
   .tabs button{padding:0 10px;height:30px;font-size:0;gap:0}
   .tabs button svg.i{width:18px;height:18px}
   header .btn{font-size:0;gap:0;padding:0 9px;height:34px;flex:none}
@@ -505,7 +509,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 <div class="modal" id="mHelp"><div class="dlg" style="width:460px">
   <h2>Shortcuts</h2>
   <div class="keys" id="keys"></div>
-  <div class="foot"><button class="btn primary" data-close>Got it</button></div>
+  <div class="foot"><span style="flex:1;align-self:center;color:var(--dim);font-size:11px">MarkFrame 0.8.0 · © 2026 Attimini · All rights reserved</span><button class="btn primary" data-close>Got it</button></div>
 </div></div>
 
 <div class="pop" id="pop"></div>
@@ -2142,7 +2146,7 @@ function setTool(t, keepSel) {
   S.tool = t;
   if (t === 'crop' && isPhone()) openSheet('aright');
   $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-  if (!keepSel && t !== 'select' && t !== 'hand') S.sel = [];
+  if (!keepSel && t !== 'select') S.sel = [];
   updHint(); updCursor(); refreshSel();
 }
 function updHint() {
