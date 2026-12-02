@@ -233,8 +233,9 @@ select{flex:1;height:26px;background:var(--bg);border:1px solid var(--line2);col
   <div class="vsep"></div>
   <button class="btn only-a" id="bOpen" title="Open an image (Ctrl+O) — or drop / paste it"></button>
   <button class="btn only-a" id="bNew" title="Blank canvas"></button>
+  <button class="btn only-a" id="bBackC" title="Change photos or layout — your drawings stay" style="display:none"></button>
   <button class="btn only-c" id="bAddPh" title="Add photos (or drop them on the canvas)"></button>
-  <button class="btn only-c" id="bToAnn" title="Open the collage in Annotate to draw on it"></button>
+  <button class="btn only-c" id="bToAnn" title="Draw on the collage (arrows, text…). The Annotate tab does the same; it stays linked to the collage"></button>
   <div class="grow"></div>
   <button class="btn ib hide-v" id="bUndo" title="Undo (Ctrl+Z)"></button>
   <button class="btn ib hide-v" id="bRedo" title="Redo (Ctrl+Y)"></button>
@@ -455,6 +456,7 @@ const ICONS = {
   zoomin: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4M8.5 11h5M11 8.5v5"/>',
   zoomout: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4M8.5 11h5"/>',
   center: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  crop: '<path d="M6 2v14a2 2 0 002 2h14"/><path d="M2 6h14a2 2 0 012 2v14"/>',
   brush: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   copystyle: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M15 3l6 6"/>',
   pastestyle: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
@@ -548,7 +550,7 @@ const BASE_DEF = {
   // a zone is filled with the main colour; by default it fades to transparent
   zone: { width: 0, dash: 'solid', radius: 0, fillOpacity: 0.7, blur: 0, halo: false, opacity: 1, ...SHAPE_X, gtype: 'linear', fillOpacity2: 0 },
   text: { font: 'Segoe UI', size: 36, weight: 800, italic: false, align: 'left', lineH: 1.2, strokeW: 6, stroke: '#0b0d12',
-    bg: '#0b0d12', bgOpacity: 0, pad: 10, radius: 8, blur: 0, halo: false, opacity: 1 },
+    bgShape: 'box', bg: '#0b0d12', bgOpacity: 0, pad: 10, radius: 8, blur: 0, halo: false, opacity: 1 },
 };
 const DEF = clone(BASE_DEF);
 if (stored.DEF) for (const k in DEF) {
@@ -558,7 +560,7 @@ if (stored.DEF) for (const k in DEF) {
 let recent = Array.isArray(stored.recent) ? stored.recent.slice(0, 10) : [];
 
 // ───────────────────────── state ─────────────────────────
-const S = { mode: 'annotate', tool: 'select', doc: null, items: [], sel: [], snap: stored.snap !== false, guides: [], draft: null, draftSnap: null };
+const S = { mode: 'annotate', tool: 'select', doc: null, items: [], sel: [], snap: stored.snap !== false, guides: [], draft: null, draftSnap: null, crop: null };
 const C = { fmt: { key: 'ig-pt', w: 1080, h: 1350 }, layout: null, tplKey: '', cells: [], photos: [],
   gap: 10, margin: 10, radius: 0, bg: '#ffffff', sel: -1, hover: -1, hoverDiv: null, dropTarget: -1, guide: null };
 if (stored.collage) {
@@ -571,10 +573,15 @@ const U = () => (S.doc ? S.doc.U : 1);
 
 // ───────────────────────── history (per mode) ─────────────────────────
 const H = { annotate: { u: [], r: [] }, collage: { u: [], r: [] } };
-const getSnap = (m = S.mode) => m === 'annotate' ? JSON.stringify(S.items)
+const DOCS = new Map();   // every image the annotate canvas has shown (crops create new ones), so undo can go back to it
+const getSnap = (m = S.mode) => m === 'annotate' ? JSON.stringify({ i: S.items, d: S.doc ? S.doc.id : null })
   : JSON.stringify({ layout: C.layout, cells: C.cells, tplKey: C.tplKey, gap: C.gap, margin: C.margin, radius: C.radius, bg: C.bg, fmt: C.fmt });
 function setSnap(str) {
-  if (S.mode === 'annotate') { S.items = JSON.parse(str); S.sel = S.sel.filter(id => byId(id)); }
+  if (S.mode === 'annotate') {
+    const o = JSON.parse(str);
+    S.items = Array.isArray(o) ? o : o.i; S.sel = S.sel.filter(id => byId(id));
+    if (!Array.isArray(o) && o.d && S.doc && o.d !== S.doc.id && DOCS.has(o.d)) { S.doc = DOCS.get(o.d); resetCrop(); fit('annotate'); }
+  }
   else {
     const fmtBefore = JSON.stringify(C.fmt);
     Object.assign(C, JSON.parse(str));
@@ -951,8 +958,11 @@ function drawShape(c, s) {
 }
 function drawText(c, t, editingThis) {
   const L = textLayout(t), b = { x: t.x, y: t.y, w: L.w, h: L.h }, op = t.opacity ?? 1;
-  if (t.blur > 0) { c.beginPath(); rrect(c, b.x, b.y, b.w, b.h, t.radius); blurUnder(c, b, t.blur, op); }
-  if (t.bgOpacity > 0) { c.beginPath(); rrect(c, b.x, b.y, b.w, b.h, t.radius); c.globalAlpha = op * t.bgOpacity; c.fillStyle = t.bg; c.fill(); c.globalAlpha = op; }
+  const letters = t.bgShape === 'text' && HAS_FILTER;
+  if (!letters) {
+    if (t.blur > 0) { c.beginPath(); rrect(c, b.x, b.y, b.w, b.h, t.radius); blurUnder(c, b, t.blur, op); }
+    if (t.bgOpacity > 0) { c.beginPath(); rrect(c, b.x, b.y, b.w, b.h, t.radius); c.globalAlpha = op * t.bgOpacity; c.fillStyle = t.bg; c.fill(); c.globalAlpha = op; }
+  }
   c.font = fontStr(t); c.textBaseline = 'middle'; c.textAlign = 'left';
   const ys = L.lines.map((_, i) => b.y + t.pad + (i + 0.5) * L.lh + t.size * 0.04);
   // split every line into runs of the same colour (t.cc = optional per-character colours)
@@ -966,6 +976,7 @@ function drawText(c, t, editingThis) {
     }
     off += ln.length + 1;
   });
+  if (letters && (t.blur > 0 || t.bgOpacity > 0)) letterBackdrop(c, t, b, runs, op);
   const m = c.getTransform(), sc = Math.hypot(m.a, m.b);
   const shadow = on => { if (on && t.halo) { c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = t.size * 0.28 * sc; c.shadowOffsetY = t.size * 0.06 * sc; } else { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; } };
   if (t.strokeW > 0) {
@@ -974,6 +985,40 @@ function drawText(c, t, editingThis) {
     shadow(false);
   } else shadow(true);
   for (const [s, x, y, col] of runs) { c.fillStyle = col; c.fillText(s, x, y); }
+}
+// blur and / or colour only behind the letters: a mask of the glyphs grown by "Spread" (t.pad) with soft edges
+let _m1 = null, _m2 = null, _m3 = null;
+function letterBackdrop(c, t, b, runs, op) {
+  const m = c.getTransform(), sc = Math.hypot(m.a, m.b), cw = c.canvas.width, ch = c.canvas.height;
+  const spread = t.pad, soft = Math.max(0.6, spread * 0.45) * sc, rr = t.blur * sc;
+  const pad = Math.ceil(rr * 2.5 + soft * 2 + spread * sc + t.size * 0.2 * sc) + 2;
+  const x0 = clamp(Math.floor(m.a * b.x + m.e - pad), 0, cw), y0 = clamp(Math.floor(m.d * b.y + m.f - pad), 0, ch);
+  const x1 = clamp(Math.ceil(m.a * (b.x + b.w) + m.e + pad), 0, cw), y1 = clamp(Math.ceil(m.d * (b.y + b.h) + m.f + pad), 0, ch);
+  const w = x1 - x0, h = y1 - y0; if (w < 1 || h < 1) return;
+  const mk = cvs => { cvs = cvs || document.createElement('canvas'); cvs.width = w; cvs.height = h; return cvs; };
+  _m1 = mk(_m1); _m2 = mk(_m2); _m3 = mk(_m3);
+  const a = _m1.getContext('2d');   // 1) the glyphs, fattened by a round stroke
+  a.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
+  a.font = c.font; a.textBaseline = 'middle'; a.textAlign = 'left'; a.lineJoin = 'round'; a.lineCap = 'round';
+  a.fillStyle = a.strokeStyle = '#000'; a.lineWidth = Math.max(0.01, spread * 2);
+  for (const [str, x, y] of runs) { if (spread > 0) a.strokeText(str, x, y); a.fillText(str, x, y); }
+  const mm = _m2.getContext('2d'); mm.filter = `blur(${soft}px)`; mm.drawImage(_m1, 0, 0); mm.filter = 'none';   // 2) soft edges
+  const o = _m3.getContext('2d');
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  if (rr >= 0.3) {   // 3) blurred copy of what is underneath, cut to the mask
+    o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h);
+    o.drawImage(c.canvas, x0, y0, w, h, 0, 0, w, h);
+    o.filter = `blur(${rr}px)`; o.drawImage(c.canvas, x0, y0, w, h, 0, 0, w, h); o.filter = 'none';
+    o.globalCompositeOperation = 'destination-in'; o.drawImage(_m2, 0, 0);
+    c.globalAlpha = op; c.drawImage(_m3, x0, y0);
+  }
+  if (t.bgOpacity > 0) {   // 4) the colour, same shape
+    o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); o.drawImage(_m2, 0, 0);
+    o.globalCompositeOperation = 'source-in'; o.fillStyle = t.bg; o.fillRect(0, 0, w, h);
+    c.globalAlpha = op * t.bgOpacity; c.drawImage(_m3, x0, y0);
+  }
+  o.globalCompositeOperation = 'source-over';
+  c.restore();
 }
 const charColor = (t, i) => (t.cc && t.cc[i]) || t.color;
 // keep per-character colours aligned when the text is edited; typed chars take the colour before them
@@ -1131,6 +1176,7 @@ function drawOverlay() {
     }
     g.restore();
   }
+  if (S.crop) drawCropOverlay();
   if (marquee) {
     const [x0, y0] = toScr(marquee.x0, marquee.y0), [x1, y1] = toScr(marquee.x1, marquee.y1);
     g.fillStyle = 'rgba(124,108,255,.12)'; g.strokeStyle = 'rgba(139,125,255,.9)'; g.lineWidth = 1;
@@ -1172,6 +1218,7 @@ function aDown(e) {
   if (!S.doc) { openPicker('annotate'); return; }
   const [x, y] = toDoc(e), tol = 7 / vw().s, t = S.tool;
   if (S.draft) { draftClick(x, y, e); return; }
+  if (t === 'crop') { cropDown(x, y); return; }
   if (t === 'select') {
     const one = singleSel();
     if (one && !one.locked) {
@@ -1222,6 +1269,7 @@ function aMove(e) {
     if (it) { const p = useSnap ? snapPt(x, y, snapTargets([it.id]), thr) : { x, y, lines: [] }; S.guides = p.lines; it.pts[it.pts.length - 1] = [p.x, p.y]; requestRender(); }
     return;
   }
+  if (S.crop && !spaceDown) { if (drag && drag.kind === 'crop') cropMove(x, y, e); else if (!drag) cv.style.cursor = cropCursor(x, y); return; }
   if (!drag) {
     if (S.tool !== 'select' || spaceDown) { if (hoverId) { hoverId = null; requestRender(); } return; }
     const one = singleSel(), h = one && !one.locked && hitHandle(one, x, y);
@@ -1340,6 +1388,7 @@ function resizeBox(it, o, h, p, keepRatio, fromCenter) {
 function aUp() {
   if (!drag) return;
   const d = drag; drag = null; S.guides = [];
+  if (d.kind === 'crop') { buildPanel(); requestRender(); return; }
   if (d.kind === 'create') {
     const it = byId(d.id);
     if (it) {
@@ -1355,6 +1404,138 @@ function aUp() {
     }
   } else if (d.kind === 'marquee') marquee = null;
   refreshAll();
+}
+
+// ───────────────────────── crop ─────────────────────────
+// S.crop = { x, y, w, h, ratio } in image pixels; ratio 0 = free, -1 = same shape as the image.
+// Applying it makes a new, smaller image (a new doc, kept in DOCS so Ctrl+Z brings the uncropped one back)
+// and shifts the annotations with it.
+const resetCrop = () => { S.crop = S.tool === 'crop' && S.doc ? { x: 0, y: 0, w: S.doc.w, h: S.doc.h, ratio: S.crop ? S.crop.ratio : 0 } : null; };
+const CROP_RATIOS = [[0, 'Free'], [-1, 'Image'], [1, '1:1'], [4 / 5, '4:5'], [16 / 9, '16:9'], [9 / 16, '9:16']];
+const cropRatio = () => S.crop.ratio === -1 ? S.doc.w / S.doc.h : S.crop.ratio;
+function cropHit(x, y) {
+  const c = S.crop, tol = 10 / vw().s;
+  const nx = Math.abs(x - c.x) < tol ? 'w' : Math.abs(x - (c.x + c.w)) < tol ? 'e' : '';
+  const ny = Math.abs(y - c.y) < tol ? 'n' : Math.abs(y - (c.y + c.h)) < tol ? 's' : '';
+  const inX = x > c.x - tol && x < c.x + c.w + tol, inY = y > c.y - tol && y < c.y + c.h + tol;
+  if (nx && ny) return ny + nx;
+  if (nx && inY) return nx;
+  if (ny && inX) return ny;
+  return null;
+}
+const CROP_CURSOR = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' };
+function cropCursor(x, y) {
+  const h = cropHit(x, y), c = S.crop;
+  if (h) return CROP_CURSOR[h];
+  return x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h ? 'move' : 'crosshair';
+}
+function cropDown(x, y) {
+  const c = S.crop, h = cropHit(x, y);
+  if (h) drag = { kind: 'crop', h, sx: x, sy: y, o: { ...c } };
+  else if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) drag = { kind: 'crop', h: 'move', sx: x, sy: y, o: { ...c } };
+  else { const px = clamp(x, 0, S.doc.w), py = clamp(y, 0, S.doc.h); drag = { kind: 'crop', h: 'new', sx: px, sy: py, o: { ...c, x: px, y: py, w: 0, h: 0 } }; }
+}
+function cropMove(x, y, e) {
+  const d = drag, o = d.o, c = S.crop, W = S.doc.w, H = S.doc.h, MIN = Math.max(4, 8 / vw().s);
+  x = clamp(x, 0, W); y = clamp(y, 0, H);
+  if (d.h === 'move') {
+    c.x = clamp(o.x + x - d.sx, 0, W - o.w); c.y = clamp(o.y + y - d.sy, 0, H - o.h); requestRender(); updCropInfo(); return;
+  }
+  let L = o.x, T = o.y, R = o.x + o.w, B = o.y + o.h, h = d.h;
+  if (h === 'new') {
+    L = Math.min(d.sx, x); R = Math.max(d.sx, x); T = Math.min(d.sy, y); B = Math.max(d.sy, y);
+    h = (y < d.sy ? 'n' : 's') + (x < d.sx ? 'w' : 'e');
+    if (R - L < MIN || B - T < MIN) { requestRender(); return; }
+  } else {
+    if (h.includes('w')) L = Math.min(x, R - MIN);
+    if (h.includes('e')) R = Math.max(x, L + MIN);
+    if (h.includes('n')) T = Math.min(y, B - MIN);
+    if (h.includes('s')) B = Math.max(y, T + MIN);
+  }
+  const ar = cropRatio() || (e.shiftKey ? 1 : 0);
+  if (ar) {   // keep the shape, anchored on the opposite side / corner
+    let w = R - L, hh = B - T;
+    if (h === 'n' || h === 's') w = hh * ar; else if (h === 'e' || h === 'w') hh = w / ar; else if (w / hh > ar) w = hh * ar; else hh = w / ar;
+    const k = Math.min(1, W / w, H / hh); w *= k; hh *= k;
+    if (h === 'n' || h === 's') { const cx = o.x + o.w / 2; L = cx - w / 2; R = cx + w / 2; }
+    else if (h === 'e' || h === 'w') { const cy = o.y + o.h / 2; T = cy - hh / 2; B = cy + hh / 2; }
+    if (h.includes('w')) L = R - w; else if (h.includes('e')) R = L + w;
+    if (h.includes('n')) T = B - hh; else if (h.includes('s')) B = T + hh;
+    if (L < 0) { R -= L; L = 0; } if (R > W) { L -= R - W; R = W; }
+    if (T < 0) { B -= T; T = 0; } if (B > H) { T -= B - H; B = H; }
+  }
+  c.x = L; c.y = T; c.w = R - L; c.h = B - T; requestRender(); updCropInfo();
+}
+function drawCropOverlay() {
+  const c = S.crop, [x0, y0] = toScr(c.x, c.y), [x1, y1] = toScr(c.x + c.w, c.y + c.h);
+  g.save();
+  g.beginPath(); g.rect(0, 0, SW, SH); g.rect(x0, y0, x1 - x0, y1 - y0); g.fillStyle = 'rgba(5,6,9,.62)'; g.fill('evenodd');
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath();   // rule of thirds
+  for (const f of [1 / 3, 2 / 3]) { const gx = x0 + (x1 - x0) * f, gy = y0 + (y1 - y0) * f; g.moveTo(gx, y0); g.lineTo(gx, y1); g.moveTo(x0, gy); g.lineTo(x1, gy); }
+  g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  g.lineWidth = 4; g.lineCap = 'square';
+  const L = Math.min(18, (x1 - x0) / 3, (y1 - y0) / 3);   // corner brackets
+  for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { g.beginPath(); g.moveTo(cx, cy + sy * L); g.lineTo(cx, cy); g.lineTo(cx + sx * L, cy); g.stroke(); }
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, m = Math.min(12, (x1 - x0) / 4, (y1 - y0) / 4);   // edge grips
+  g.beginPath(); g.moveTo(mx - m, y0); g.lineTo(mx + m, y0); g.moveTo(mx - m, y1); g.lineTo(mx + m, y1); g.moveTo(x0, my - m); g.lineTo(x0, my + m); g.moveTo(x1, my - m); g.lineTo(x1, my + m); g.stroke();
+  const lbl = `${Math.round(c.w)} × ${Math.round(c.h)}`; g.font = '600 11px "Segoe UI",system-ui,sans-serif';
+  const tw = g.measureText(lbl).width + 12, ly = y0 > 26 ? y0 - 24 : y0 + 6;
+  g.fillStyle = 'rgba(12,14,19,.85)'; g.fillRect(x0, ly, tw, 18);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(lbl, x0 + 6, ly + 9);
+  g.restore();
+}
+function cropPanelHTML() {
+  const c = S.crop;
+  return `<div class="sec"><h3>Crop<span class="grow"></span><span class="ctx" style="color:var(--dim)">image ${S.doc.w} × ${S.doc.h}</span></h3>
+    <div class="row"><label>Shape</label><div class="seg wrap" id="crR">${CROP_RATIOS.map(([v, l]) => `<button data-v="${v}" class="${v === c.ratio ? 'on' : ''}" style="flex:0 0 calc(33.3% - 1px)">${l}</button>`).join('')}</div></div>
+    <div class="row"><label>Size</label><input class="num" id="crW" type="number" min="1" style="width:64px"><span style="color:var(--dim)">×</span><input class="num" id="crH" type="number" min="1" style="width:64px"><span style="color:var(--dim)">px</span></div>
+    <div class="row"><label>Cut off</label><span id="crCut" style="color:var(--muted);font-size:11px"></span></div>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="crReset" title="Back to the whole image">${icon('fit')}Reset</button><button class="btn primary" id="crGo" title="Apply (Enter)">${icon('check')}Apply crop</button></div>
+    <p class="note">Drag one edge to cut just that side — e.g. pull the bottom edge up to cut off the base. Shift keeps it square. Annotations move with the image. Ctrl+Z undoes the crop.</p></div>`;
+}
+function updCropInfo() {
+  const c = S.crop; if (!c || !$('#crW')) return;
+  if (document.activeElement !== $('#crW')) $('#crW').value = Math.round(c.w);
+  if (document.activeElement !== $('#crH')) $('#crH').value = Math.round(c.h);
+  const cut = [['top', c.y], ['bottom', S.doc.h - c.y - c.h], ['left', c.x], ['right', S.doc.w - c.x - c.w]].filter(([, v]) => v >= 0.5).map(([k, v]) => `${k} ${Math.round(v)}`);
+  $('#crCut').textContent = cut.length ? cut.join(' · ') + ' px' : 'nothing yet';
+}
+function bindCropPanel(P) {
+  updCropInfo();
+  $('#crR', P).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const c = S.crop; c.ratio = +b.dataset.v;
+    const ar = cropRatio();
+    if (ar) {   // biggest frame of that shape inside the current one, centred
+      let w = c.w, h = w / ar; if (h > c.h) { h = c.h; w = h * ar; }
+      const k = Math.min(1, S.doc.w / w, S.doc.h / h); w *= k; h *= k;
+      c.x = clamp(c.x + c.w / 2 - w / 2, 0, S.doc.w - w); c.y = clamp(c.y + c.h / 2 - h / 2, 0, S.doc.h - h); c.w = w; c.h = h;
+    }
+    buildPanel(); requestRender();
+  });
+  const setWH = (w, h) => {
+    const c = S.crop; w = clamp(w, 1, S.doc.w); h = clamp(h, 1, S.doc.h);
+    c.x = clamp(c.x, 0, S.doc.w - w); c.y = clamp(c.y, 0, S.doc.h - h); c.w = w; c.h = h; updCropInfo(); requestRender();
+  };
+  $('#crW', P).addEventListener('change', e => { const ar = cropRatio(), w = +e.target.value || S.crop.w; setWH(w, ar ? w / ar : S.crop.h); });
+  $('#crH', P).addEventListener('change', e => { const ar = cropRatio(), h = +e.target.value || S.crop.h; setWH(ar ? h * ar : S.crop.w, h); });
+  $('#crReset', P).addEventListener('click', () => { Object.assign(S.crop, { x: 0, y: 0, w: S.doc.w, h: S.doc.h, ratio: 0 }); buildPanel(); requestRender(); });
+  $('#crGo', P).addEventListener('click', applyCrop);
+}
+function applyCrop() {
+  const d = S.doc, c = S.crop; if (!d || !c) return;
+  const x = Math.round(c.x), y = Math.round(c.y), w = Math.max(1, Math.round(c.w)), h = Math.max(1, Math.round(c.h));
+  if (x === 0 && y === 0 && w === d.w && h === d.h) return toast('Nothing to cut yet — drag an edge of the frame');
+  pushHist();
+  let img = null;
+  if (d.img) { img = document.createElement('canvas'); img.width = w; img.height = h; img.getContext('2d').drawImage(d.img, -x, -y, d.w, d.h); }
+  const nd = { ...d, id: uid(), w, h, img, fromCollage: false, cSnap: null };   // same annotation scale (U): styles do not change
+  DOCS.set(nd.id, nd);
+  for (const it of S.items) translate(it, clone(it), -x, -y);
+  S.doc = nd; S.crop = null; fit('annotate');
+  setTool('select'); refreshAll();
+  toast(`Cropped to ${w} × ${h} — Ctrl+Z to undo`);
 }
 cv.addEventListener('dblclick', e => {
   if (S.mode !== 'annotate' || !S.doc) return;
@@ -1520,10 +1701,10 @@ const CTL = {
   gradHold: { label: 'Hold', kind: 'range', min: 0, max: 0.9, step: 0.01, pct: true, show: () => getVal('gtype') !== 'none' },
   halo: { label: 'Dark edge', kind: 'toggle' },
   opacity: { label: 'Opacity', kind: 'range', min: 0.05, max: 1, step: 0.01, pct: true },
-  radius: { label: 'Corners', kind: 'range', min: 0, max: 200, step: 1 },
+  radius: { label: 'Corners', kind: 'range', min: 0, max: 200, step: 1, show: k => k !== 'text' || getVal('bgShape') !== 'text' },
   fill: { label: 'Fill colour', kind: 'color' },
   fillOpacity: { label: 'Fill', kind: 'range', min: 0, max: 1, step: 0.01, pct: true },
-  blur: { label: 'Blur', kind: 'range', min: 0, max: 80, step: 0.5 },
+  blur: { label: 'Blur', kind: 'range', min: 0, max: 80, step: 0.5, curve: 2.2 },
   font: { label: 'Font', kind: 'select' },
   size: { label: 'Size', kind: 'range', min: 6, max: 400, step: 1 },
   weight: { label: 'Weight', kind: 'seg', num: true, opts: [[400, 'Reg', 'Regular'], [600, 'Semi', 'Semibold'], [800, 'Bold', 'Bold'], [900, 'Black', 'Black']] },
@@ -1532,8 +1713,9 @@ const CTL = {
   lineH: { label: 'Line height', kind: 'range', min: 0.8, max: 2.5, step: 0.05 },
   strokeW: { label: 'Outline', kind: 'range', min: 0, max: 40, step: 0.5 },
   stroke: { label: 'Outline col.', kind: 'color' },
-  bg: { label: 'Box colour', kind: 'color' },
-  bgOpacity: { label: 'Box', kind: 'range', min: 0, max: 1, step: 0.01, pct: true },
+  bgShape: { label: 'Shape', kind: 'seg', opts: [['box', 'Box', 'A rectangle behind the whole text'], ['text', 'Letters', 'Only behind the letters, following their shape']] },
+  bg: { label: 'Colour', kind: 'color' },
+  bgOpacity: { label: 'Fill', kind: 'range', min: 0, max: 1, step: 0.01, pct: true },
   pad: { label: 'Padding', kind: 'range', min: 0, max: 120, step: 0.5 },
 };
 const HEADS = [['none', '<svg class="i" viewBox="0 0 24 24"><path d="M4 12h16"/></svg>', 'None'],
@@ -1556,11 +1738,11 @@ const GROUPS = {
     ['Soft & blur', ['blur', 'feather']], ['Effects', ['glow', 'halo', 'opacity']]],
   poly: [['Fill  (main colour)', ['fillOpacity', 'gtype', 'fill2', 'fillOpacity2', 'gradAngle', 'gradHold']], ['Outline', ['width', 'dash', 'dashScale', 'radius']],
     ['Soft & blur', ['blur', 'feather']], ['Effects', ['glow', 'halo', 'opacity']]],
-  text: [['Font', ['font', 'size', 'weight', 'italic', 'align', 'lineH']], ['Outline', ['strokeW', 'stroke']], ['Background box', ['bg', 'bgOpacity', 'blur', 'pad', 'radius']], ['Effects', ['halo', 'opacity']]],
+  text: [['Font', ['font', 'size', 'weight', 'italic', 'align', 'lineH']], ['Outline', ['strokeW', 'stroke']], ['Background', ['bgShape', 'bg', 'bgOpacity', 'blur', 'pad', 'radius']], ['Effects', ['halo', 'opacity']]],
 };
 const TOOL_KIND = { arrow: 'arrow', line: 'line', curve: 'curve', rect: 'rect', ellipse: 'ellipse', circle: 'circle', zone: 'zone', text: 'text', blur: 'blur' };
-const LABELS = { zone: { fillOpacity: 'Start fill', radius: 'Corners' } };
-const REBUILD = new Set(['dash', 'head', 'tail', 'grad', 'gtype']);   // changing these shows / hides other controls
+const LABELS = { zone: { fillOpacity: 'Start fill', radius: 'Corners' }, text: { pad: 'Spread' } };
+const REBUILD = new Set(['dash', 'head', 'tail', 'grad', 'gtype', 'bgShape']);   // changing these shows / hides other controls
 function panelCtx() {
   const items = selItems();
   if (items.length) return { items, kind: items[0].kind, title: items.length > 1 ? `${items.length} selected` : labelOf(items[0]) };
@@ -1573,6 +1755,9 @@ function getVal(k) {
   if (src && k in src) return UNIT_KEYS.includes(k) ? src[k] / U() : src[k];
   return DEF[PCTX.kind][k];
 }
+// sliders with a curve: the track position p (0–1) maps to max·p^curve, so small values get most of the track
+const sPos = (c, v) => c.curve ? Math.pow(clamp(v / c.max, 0, 1), 1 / c.curve) : v;
+const sVal = (c, p) => c.curve ? Math.round(c.max * Math.pow(p, c.curve) / c.step) * c.step : p;
 const swHTML = (c, cur) => `<i data-c="${c}" title="${c}" class="${c === 'transparent' ? 'tp' : ''}${String(cur).toLowerCase() === c.toLowerCase() ? ' on' : ''}" style="${c === 'transparent' ? '' : `background:${c}`}"></i>`;
 const toHex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? '#' + [...c.slice(1)].map(x => x + x).join('') : '#ffffff');
 const curColor = () => (PCTX && PCTX.items[0] ? PCTX.items[0].color : DEF.color);
@@ -1582,7 +1767,7 @@ function ctrlHTML(k) {
   const c = CTL[k], v = c.kind === 'color' ? colorVal(k) : getVal(k), lab = (LABELS[PCTX.kind] && LABELS[PCTX.kind][k]) || (k === 'halo' && PCTX.kind === 'text' ? 'Shadow' : c.label);
   if (c.kind === 'range') {
     const shown = c.pct ? Math.round(v * 100) : r1(v);
-    return `<div class="row"><label>${lab}</label><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${v}"><input class="num" type="number" data-n="${k}" value="${shown}" step="${c.pct ? 1 : c.step}"></div>`;
+    return `<div class="row"><label>${lab}</label><input type="range" data-k="${k}" min="${c.curve ? 0 : c.min}" max="${c.curve ? 1 : c.max}" step="${c.curve ? 0.001 : c.step}" value="${sPos(c, v)}"><input class="num" type="number" data-n="${k}" value="${shown}" step="${c.pct ? 1 : c.step}"></div>`;
   }
   if (c.kind === 'seg') return `<div class="row"><label>${lab}</label><div class="seg${c.wrap ? ' wrap' : ''}" data-k="${k}">${c.opts.map(([ov, txt, tip]) => `<button data-v="${ov}" title="${tip}" class="${String(ov) === String(v) ? 'on' : ''}">${txt}</button>`).join('')}</div></div>`;
   if (c.kind === 'toggle') return `<div class="row"><label>${lab}</label><button class="switch${v ? ' on' : ''}" data-k="${k}"></button></div>`;
@@ -1603,6 +1788,7 @@ function colorSecHTML() {
 function buildPanel() {
   const P = $('#props'), st = P.scrollTop;
   PCTX = panelCtx();
+  if (S.crop) { P.innerHTML = cropPanelHTML(); bindCropPanel(P); return; }
   const t = PCTX.kind ? KIND_TYPE[PCTX.kind] : null, n = PCTX.items.length;
   let h = `<div class="sec"><h3>Colour<span class="grow"></span><span class="ctx">${esc(PCTX.title)}</span></h3>${colorSecHTML()}</div>`;
   if (!t) h += `<div class="sec"><p class="note" style="margin:0">Pick a tool on the left to draw, or click an annotation to edit it. The colour above is used by the next annotation.<br><br>Tip: <b>Ctrl+C / Ctrl+V</b> copies annotations — paste them on another image too.</p></div>`;
@@ -1631,9 +1817,9 @@ function bindPanel(P) {
   const dr = $('#cdrop', P); if (dr) dr.addEventListener('click', () => new window.EyeDropper().open().then(r => setColor(r.sRGBHex, true)).catch(() => {}));
   $$('input[type=range][data-k]', P).forEach(el => {
     const k = el.dataset.k, c = CTL[k], nb = $(`input[data-n="${k}"]`, P);
-    el.addEventListener('input', () => { const v = +el.value; nb.value = c.pct ? Math.round(v * 100) : r1(v); setProp(k, v); });
+    el.addEventListener('input', () => { const v = sVal(c, +el.value); nb.value = c.pct ? Math.round(v * 100) : r1(v); setProp(k, v); });
     el.addEventListener('pointerup', () => el.blur());
-    nb.addEventListener('input', () => { const raw = parseFloat(nb.value); if (!isFinite(raw)) return; const v = c.pct ? clamp(raw / 100, c.min, c.max) : Math.max(0, raw); el.value = v; setProp(k, v); });
+    nb.addEventListener('input', () => { const raw = parseFloat(nb.value); if (!isFinite(raw)) return; const v = c.pct ? clamp(raw / 100, c.min, c.max) : Math.max(0, raw); el.value = sPos(c, v); setProp(k, v); });
     nb.addEventListener('keydown', e => { if (e.key === 'Enter') nb.blur(); });
   });
   $$('.seg[data-k]', P).forEach(sg => sg.addEventListener('click', e => {
@@ -1783,7 +1969,7 @@ LAYERS.addEventListener('dragend', () => { dragLayer = null; $$('.layer', LAYERS
 
 // ───────────────────────── tools ─────────────────────────
 const TOOLS = [['select', 'V', 'Select & move'], ['hand', 'H', 'Pan (or hold Space)'], null, ['arrow', 'A', 'Arrow'], ['line', 'L', 'Line'], ['curve', 'K', 'Curved line / arrow'],
-  ['rect', 'R', 'Rectangle'], ['ellipse', 'E', 'Ellipse / oval'], ['circle', 'C', 'Circle'], ['zone', 'Z', 'Zone — triangle or free shape, with colour fade'], ['text', 'T', 'Text'], ['blur', 'B', 'Blur box — hide or soften an area']];
+  ['rect', 'R', 'Rectangle'], ['ellipse', 'E', 'Ellipse / oval'], ['circle', 'C', 'Circle'], ['zone', 'Z', 'Zone — triangle or free shape, with colour fade'], ['text', 'T', 'Text'], ['blur', 'B', 'Blur box — hide or soften an area'], null, ['crop', 'X', 'Crop — cut the edges off the image']];
 const HINTS = {
   select: 'Click to select · Shift+click = multi · Alt+drag = duplicate · drag on empty space = box select · right click = delete',
   hand: 'Drag to pan · wheel to zoom',
@@ -1796,13 +1982,17 @@ const HINTS = {
   circle: 'Drag to draw a circle · stretch it into an oval later with the side handles',
   text: 'Click to place · Enter = done · Shift+Enter = new line · drag the corner handle to resize',
   blur: 'Drag over what you want to hide — frosted blur, adjustable in the panel',
+  crop: 'Drag an edge or a corner to cut · drag inside to move the frame · drag outside to draw a new one · Enter = apply · Esc = cancel',
 };
 $('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tool" data-tool="${t[0]}" title="${t[2]} (${t[1]})">${icon(t[0])}<kbd>${t[1]}</kbd></button>` : '<div class="tsep"></div>').join('')
   + `<div class="grow"></div><button class="tool" id="bSnap" title="Magnetic guides: canvas centre & edges, other annotations. Hold Ctrl while dragging to bypass.">${icon('magnet')}</button>`;
 $$('#tools [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 $('#bSnap').addEventListener('click', () => { S.snap = !S.snap; $('#bSnap').classList.toggle('on', S.snap); saveSettings(); toast(S.snap ? 'Magnet on' : 'Magnet off'); });
 function setTool(t, keepSel) {
-  commitEdit(); finishDraft(); S.tool = t;
+  commitEdit(); finishDraft();
+  if (t === 'crop' && !S.doc) { toast('Open an image first'); t = 'select'; }
+  S.crop = t === 'crop' ? { x: 0, y: 0, w: S.doc.w, h: S.doc.h, ratio: S.crop ? S.crop.ratio : 0 } : null;
+  S.tool = t;
   $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   if (!keepSel && t !== 'select' && t !== 'hand') S.sel = [];
   updHint(); updCursor(); refreshSel();
@@ -1820,7 +2010,7 @@ function updInfo(x, y) {
 }
 
 function refreshSel() { buildPanel(); renderLayers(); requestRender(); }
-function refreshAll() { buildPanel(); renderLayers(); requestRender(); syncEditor(); updUndo(); updInfo(); $('#empty').style.display = S.doc ? 'none' : ''; }
+function refreshAll() { $('#bBackC').style.display = S.doc && S.doc.fromCollage ? '' : 'none'; buildPanel(); renderLayers(); requestRender(); syncEditor(); updUndo(); updInfo(); $('#empty').style.display = S.doc ? 'none' : ''; }
 
 // ───────────────────────── opening images ─────────────────────────
 function loadImg(file) {
@@ -1840,14 +2030,18 @@ function setDocImage(src, w, h, name, opts = {}) {
   commitEdit();
   if (!w || !h) return toast('Empty image');
   const prev = S.doc, Un = clamp(Math.max(w, h) / 1400, 0.4, 12);
-  const doc = { id: uid(), w, h, img: src, name: name || 'image', U: Un, bg: opts.bg || '#ffffff' };
+  const doc = { id: uid(), w, h, img: src, name: name || 'image', U: Un, bg: opts.bg || '#ffffff', fromCollage: !!opts.fromCollage, cSnap: opts.cSnap || null };
+  DOCS.set(doc.id, doc);
   const hA = H.annotate;
   if (prev && S.items.length) {
     const scaled = S.items.map(it => scaleItem(clone(it), w / prev.w, h / prev.h, Un / prev.U));
-    if (opts.keep && Math.abs(w / h - prev.w / prev.h) < 0.01) { S.items = scaled; hA.u = []; hA.r = []; }
+    if (opts.keep && (Math.abs(w / h - prev.w / prev.h) < 0.01 || (opts.fromCollage && prev.fromCollage))) {
+      hA.u.push(JSON.stringify({ i: S.items, d: prev.id })); hA.r = [];   // Ctrl+Z goes back to the previous version
+      S.items = scaled;
+    }
     else { hA.u = [JSON.stringify(scaled)]; hA.r = []; S.items = []; toast('New image — Ctrl+Z brings back the previous annotations', 4500); }
   } else { hA.u = []; hA.r = []; S.items = []; }
-  S.sel = []; S.doc = doc; V.annotate.fitted = true;
+  S.sel = []; S.doc = doc; resetCrop(); V.annotate.fitted = true;
   if (S.mode === 'annotate') fit('annotate'); else V.annotate.fitted = true;
   document.title = `${doc.name} — MarkFrame`;
   updHint(); refreshAll();
@@ -1897,7 +2091,7 @@ document.addEventListener('paste', e => {
 });
 
 // ───────────────────────── keyboard ─────────────────────────
-const KEYTOOLS = { v: 'select', h: 'hand', a: 'arrow', l: 'line', k: 'curve', r: 'rect', e: 'ellipse', c: 'circle', z: 'zone', t: 'text', b: 'blur' };
+const KEYTOOLS = { v: 'select', h: 'hand', a: 'arrow', l: 'line', k: 'curve', r: 'rect', e: 'ellipse', c: 'circle', z: 'zone', t: 'text', b: 'blur', x: 'crop' };
 window.addEventListener('keydown', e => {
   const inField = isField(e.target) || e.target.tagName === 'SELECT';
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -1927,6 +2121,8 @@ window.addEventListener('keydown', e => {
   if (mod && (e.key === ']' || e.code === 'BracketRight')) { e.preventDefault(); reorder(e.shiftKey ? 2 : 1); return; }
   if (mod && (e.key === '[' || e.code === 'BracketLeft')) { e.preventDefault(); reorder(e.shiftKey ? -2 : -1); return; }
   if (S.draft && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); finishDraft(); return; }
+  if (S.crop && e.key === 'Enter') { e.preventDefault(); applyCrop(); return; }
+  if (S.crop && e.key === 'Escape') { e.preventDefault(); setTool('select'); return; }
   if (S.draft && e.key === 'Backspace') {   // step back one corner
     e.preventDefault(); const it = byId(S.draft);
     if (it && it.pts.length > 2) { it.pts.splice(it.pts.length - 2, 1); requestRender(); } else finishDraft();
@@ -2414,13 +2610,24 @@ $('#exCopy').addEventListener('click', async () => {
 });
 
 // collage → annotate
-$('#bToAnn').addEventListener('click', () => {
-  if (!C.cells.some(c => photoOf(c))) return toast('Add some photos first');
+// The Annotate canvas stays linked to the collage it came from: going back to Annotate re-renders the collage
+// (same size → drawings stay where they are), so you can switch tabs freely instead of exporting and re-opening.
+function sendCollage(quiet) {
+  if (!C.cells.some(c => photoOf(c))) { if (!quiet) toast('Add some photos first'); return false; }
   const k = capK(Math.min(collageMaxK(), 8000 / Math.max(C.fmt.w, C.fmt.h)), C.fmt.w, C.fmt.h);
-  const c = buildExport(k, false);
-  setDocImage(c, c.width, c.height, `collage-${C.fmt.key}`, { keep: true, bg: C.bg === 'transparent' ? 'transparent' : '#ffffff' });
-  setMode('annotate'); toast('Collage opened in Annotate — draw on it, then Export');
-});
+  const was = S.mode; S.mode = 'collage';   // buildExport renders whatever mode is active
+  const c = buildExport(k, false); S.mode = was;
+  const hadItems = S.items.length && S.doc && S.doc.fromCollage;
+  setDocImage(c, c.width, c.height, `collage-${C.fmt.key}`, { keep: true, bg: C.bg === 'transparent' ? 'transparent' : '#ffffff', fromCollage: true, cSnap: getSnap('collage') });
+  if (quiet && hadItems) toast('Collage updated — your drawings are still on it');
+  return true;
+}
+function syncFromCollage() {   // called when switching Collage → Annotate
+  if (S.doc && !S.doc.fromCollage) return;              // annotating something else: leave it alone
+  if (S.doc && S.doc.cSnap === getSnap('collage')) return;   // nothing changed in the collage
+  sendCollage(true);
+}
+$('#bToAnn').addEventListener('click', () => { if (sendCollage(false)) { setMode('annotate'); toast('Collage in Annotate — draw on it. Go back to Collage any time: changes come along, drawings stay'); } });
 
 // ════════════════════════════════════════════════════════════════════
 //  NEW CANVAS, HELP, MODES, BOOT
@@ -2439,7 +2646,7 @@ $('#nwGo').addEventListener('click', () => {
 });
 const KEYS = [
   ['Tools'], ['V', 'Select / move'], ['H · Space', 'Pan'], ['A', 'Arrow'], ['L', 'Line'], ['K', 'Curved line / arrow (drag the middle dot to bend)'], ['R', 'Rectangle'], ['E', 'Ellipse'], ['C', 'Circle'],
-  ['Z', 'Zone (drag = triangle · click corners = free shape)'], ['T', 'Text'], ['B', 'Blur box'],
+  ['Z', 'Zone (drag = triangle · click corners = free shape)'], ['T', 'Text'], ['B', 'Blur box'], ['X', 'Crop (drag an edge · Enter = apply)'],
   ['Editing'], ['Ctrl+C / Ctrl+V', 'Copy / paste annotations (also onto another image)'], ['Ctrl+X', 'Cut'], ['Ctrl+D · Alt+drag', 'Duplicate'],
   ['Ctrl+Shift+C / V', 'Copy / paste style only'], ['Del · right click', 'Delete'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Ctrl+A', 'Select all'],
   ['Arrows · Shift+Arrows', 'Nudge 1 / 10 px'], ['Ctrl+] / Ctrl+[', 'Forward / backward (Shift = front / back)'], ['Double click · Enter', 'Edit a text'],
@@ -2453,6 +2660,7 @@ $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.mo
 function setMode(m) {
   if (CV.on) cvShow(false);
   if (S.mode === m) { syncTabs(); return; }
+  if (m === 'annotate' && S.mode === 'collage') syncFromCollage();
   commitEdit(); finishDraft(); closePop(); drag = null; S.mode = m; document.body.dataset.mode = m;
   syncTabs();
   CT.style.display = 'none';
@@ -2730,7 +2938,8 @@ function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.c
 $('#bOpen').innerHTML = `${icon('image')}Open`;
 $('#bNew').innerHTML = `${icon('file')}New`;
 $('#bAddPh').innerHTML = `${icon('plus')}Add photos`;
-$('#bToAnn').innerHTML = `${icon('brush')}Annotate it`;
+$('#bToAnn').innerHTML = `${icon('brush')}Draw on it`;
+$('#bBackC').innerHTML = `${icon('swap')}Edit collage`; $('#bBackC').addEventListener('click', () => setMode('collage'));
 $('#bUndo').innerHTML = icon('undo'); $('#bRedo').innerHTML = icon('redo');
 $('#bZoomOut').innerHTML = icon('minus'); $('#bZoomIn').innerHTML = icon('plus'); $('#bFit').innerHTML = icon('fit');
 $('#bHelp').innerHTML = icon('help'); $('#bExport').innerHTML = `${icon('download')}Export`;

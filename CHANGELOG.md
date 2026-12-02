@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — 2026-12-02
+- **Crop** tool in Annotate (X): drag any edge or corner to cut just that side, drag inside to move the frame; shapes Free / Image / 1:1 / 4:5 / 16:9 / 9:16, exact size in px, Enter to apply. Annotations move with the image and Ctrl+Z restores the uncropped picture.
+- **Collage and Annotate are linked**: switching from Collage to Annotate brings the collage in automatically (also when Annotate is empty), and later collage changes come along while the drawings stay. "Edit collage" goes back. Ctrl+Z steps back to the previous collage version.
+- **Blur slider is progressive**: the first half of the track covers the small values (0–17), where fine control is needed.
+- **Text background can follow the letters** (Background → Shape: Letters): frosted blur and / or colour only behind the glyphs, with soft edges and adjustable spread, instead of a box.
+
 ## 0.4.0 — 2026-11-17
 ### Resize tab
 - New **Resize** tab: shrink pictures *without* changing their format (PNG stays PNG, JPEG stays JPEG, WebP stays WebP; GIF / BMP / AVIF / SVG are saved as PNG).
